@@ -1,0 +1,607 @@
+import SwiftUI
+
+@MainActor
+final class UsageStore: ObservableObject {
+    @Published var fiveHourPct: Int = 0
+    @Published var sevenDayPct: Int = 0
+    @Published var sonnetPct: Int = 0
+    @Published var fiveHourReset: String = ""
+    @Published var fiveHourResetAbsolute: String = ""
+    @Published var sevenDayReset: String = ""
+    @Published var sevenDayResetAbsolute: String = ""
+    @Published var pacingDelta: Int = 0
+    @Published var pacingZone: PacingZone = .onTrack
+    @Published var pacingResult: PacingResult?
+    @Published var fiveHourPacing: PacingResult?
+    @Published var sonnetPacing: PacingResult?
+    @Published var lastUpdate: Date?
+    @Published var isLoading = false
+    @Published var errorState: AppErrorState = .none
+    @Published var hasConfig = false
+    @Published var opusPct: Int = 0
+    @Published var coworkPct: Int = 0
+    @Published var fablePct: Int = 0
+    @Published var oauthAppsPct: Int = 0
+    @Published var designPct: Int = 0
+    @Published var hasOpus: Bool = false
+    @Published var hasCowork: Bool = false
+    @Published var hasFable: Bool = false
+    @Published var hasDesign: Bool = false
+    @Published var designReset: String = ""
+    @Published var designResetAbsolute: String = ""
+    @Published var fableReset: String = ""
+    @Published var fableResetAbsolute: String = ""
+    @Published var sonnetReset: String = ""
+    @Published var sonnetResetAbsolute: String = ""
+    @Published var extraUsage: ExtraUsage?
+    @Published var planType: PlanType = .unknown
+    @Published var rateLimitTier: String?
+    @Published var organizationName: String?
+    @Published private(set) var lastUsage: UsageResponse?
+    /// Snapshot of the most recent API failure for the diagnostic report.
+    /// Cleared on every successful refresh.
+    @Published private(set) var lastAPIError: LastAPIError?
+
+    /// Accounts discovered by the last sync cycle (clausona Claude profiles
+    /// plus auto-detected Codex/Kimi CLI accounts). Empty when only the
+    /// primary account exists - the account switcher stays hidden in that
+    /// case (single-account mode).
+    @Published private(set) var availableAccounts: [SharedProfileMeta] = []
+    /// Which account the dashboard/popover/menu bar currently display.
+    /// nil until the first sync populates `availableAccounts`.
+    @Published private(set) var selectedAccount: SharedProfileMeta?
+    /// The primary account's own live usage payload, kept separately from
+    /// `lastUsage` so switching back to "Principal" is instant (no refetch)
+    /// even after a secondary account's cached snapshot overwrote `lastUsage`.
+    private var primaryUsage: UsageResponse?
+
+    var hasError: Bool { errorState != .none }
+
+    var isDisconnected: Bool {
+        errorState == .tokenUnavailable
+    }
+
+    /// True when the paid Extra Credits pool is provisioned and turned on for
+    /// this account. Mirrors `hasDesign`/`hasOpus`: drives whether the metric
+    /// can be pinned to the menu bar and shown in the widgets.
+    var hasExtraCredits: Bool { extraUsage?.isEnabled == true }
+
+    /// Extra Credits utilization as a whole-number percentage (see
+    /// `ExtraUsage.percent`). 0 when the pool is absent.
+    var extraCreditsPct: Int { extraUsage?.percent ?? 0 }
+
+    var pacingMargin: Int = 10
+    /// Workweek pacing schedule (from settings). Wired by StatusBarController.
+    /// Drives whether off-days count toward the expected pace.
+    var pacingSchedule: PacingSchedule = .rolling
+    /// Base refresh interval in seconds (from settings, default 300)
+    var refreshIntervalSeconds: TimeInterval = 300
+
+    private let repository: UsageRepositoryProtocol
+    private let tokenProvider: TokenProviderProtocol
+    private let sharedFileService: SharedFileServiceProtocol
+    private let notificationService: NotificationServiceProtocol
+    private let profileSyncService: ProfileUsageSyncServiceProtocol
+    private var refreshTask: Task<Void, Never>?
+    private var autoRefreshTask: Task<Void, Never>?
+
+    /// Kicks off the clausona multi-profile sync off the main actor. Widget
+    /// timelines reload only when at least one profile snapshot changed.
+    private func scheduleProfileSync(force: Bool) {
+        let service = profileSyncService
+        let proxy = proxyConfig
+        // The user's configured base tick (Settings > Refresh interval), NOT
+        // `effectiveInterval` - each clausona account now backs off 429s
+        // independently inside the sync service, so a rate-limited primary
+        // shouldn't also slow down healthy secondary accounts.
+        let interval = refreshIntervalSeconds
+        Task.detached(priority: .utility) { [weak self] in
+            await service.setProxyConfig(proxy)
+            await service.setSyncInterval(interval)
+            if await service.syncAllProfiles(force: force) {
+                await WidgetReloader.scheduleReload()
+            }
+            await self?.refreshAccountSwitcher()
+        }
+    }
+
+    /// Re-reads the clausona profile list from the shared cache (written by
+    /// `ProfileUsageSyncService`) and, if a secondary account is currently
+    /// selected, repaints the dashboard from its freshly-synced snapshot.
+    ///
+    /// `SharedFileService` caches its decoded JSON per-instance, and
+    /// `ProfileUsageSyncService` writes through its OWN separate instance -
+    /// without invalidating first, this instance keeps reading whatever it
+    /// first saw (e.g. an empty file right after a cache wipe) forever, even
+    /// after the sync actor has written real data to disk.
+    private func refreshAccountSwitcher() {
+        sharedFileService.invalidateCache()
+        let profiles = sharedFileService.knownProfiles
+        availableAccounts = profiles
+        if selectedAccount == nil, profiles.count > 1 {
+            selectedAccount = profiles.first(where: \.isPrimary)
+        } else if let selected = selectedAccount,
+                  let stillPresent = profiles.first(where: { $0.name == selected.name }) {
+            selectedAccount = stillPresent
+        }
+        applyDisplayedAccount()
+    }
+
+    /// User-driven account switch (dashboard/popover switcher). Repaints every
+    /// bound metric immediately from whatever is already cached, no network
+    /// round-trip needed - "Principal" is instant via `primaryUsage`, other
+    /// profiles use their last synced snapshot.
+    func selectAccount(_ account: SharedProfileMeta) {
+        guard account.name != selectedAccount?.name else { return }
+        selectedAccount = account
+        applyDisplayedAccount()
+    }
+
+    /// The label shown by the account switcher for the currently displayed
+    /// account, in the `{Provider} - {account}` format (see
+    /// `SharedProfileMeta.pickerLabel`).
+    var selectedAccountLabel: String? {
+        selectedAccount?.pickerLabel
+    }
+
+    /// Label for the second big bucket of the currently displayed account.
+    /// Claude and Codex track a 7-day window; Kimi's overall quota is a
+    /// rolling (monthly) window, so it reads "QUOTA" instead of "WEEKLY".
+    var sevenDayMetricLabel: String {
+        selectedAccount?.agentProvider == .kimi
+            ? String(localized: "metric.quota")
+            : String(localized: "metric.weekly")
+    }
+
+    private func applyDisplayedAccount() {
+        // Same cross-instance staleness reason as `refreshAccountSwitcher` -
+        // `selectAccount` can also be called directly (user clicking the
+        // switcher) without going through that method first.
+        sharedFileService.invalidateCache()
+        guard let selectedAccount else { return }
+        if selectedAccount.isPrimary {
+            // Prefer the in-memory live payload; fall back to the persisted
+            // cache (e.g. right after launch, before this session's first
+            // fetch lands, or while the primary account is rate-limited).
+            // `updateUI(from: nil)` clears the screen instead of leaving
+            // whatever OTHER account was displayed before the switch.
+            if primaryUsage == nil {
+                primaryUsage = sharedFileService.cachedUsage?.usage
+            }
+            updateUI(from: primaryUsage)
+            return
+        }
+        updateUI(from: sharedFileService.profileUsage(named: selectedAccount.name)?.usage)
+    }
+
+    /// Current adaptive speed for rate limiting
+    private(set) var currentSpeed: RefreshSpeed = .normal
+
+    /// When fast mode was activated (resets to normal after 10 minutes)
+    private var fastModeStart: Date?
+
+    /// Retry-After date from last 429 response
+    private(set) var retryAfterDate: Date?
+
+    /// Number of consecutive 429s we've received. Drives the exponential
+    /// backoff because anthropic's /api/oauth/usage endpoint returns 429 with
+    /// no useful Retry-After header (known issue on their side, see
+    /// anthropics/claude-code#31637 and #31021). Reset on every success.
+    private var consecutiveRateLimits: Int = 0
+
+    /// Effective interval based on current speed + user setting
+    var effectiveInterval: TimeInterval {
+        RateLimitBackoff.effectiveInterval(speed: currentSpeed, baseInterval: refreshIntervalSeconds)
+    }
+
+    var proxyConfig: ProxyConfig?
+
+    /// Closure that returns the current notification toggles bundle. Wired by
+    /// `StatusBarController` at bootstrap once SettingsStore is available so
+    /// the store can fire notifications based on the latest user-facing toggles
+    /// without owning a direct SettingsStore reference.
+    var notifTogglesProvider: (() -> NotificationToggles?)?
+
+    var cachedUsage: CachedUsage? {
+        sharedFileService.cachedUsage
+    }
+
+    init(
+        repository: UsageRepositoryProtocol = UsageRepository(),
+        tokenProvider: TokenProviderProtocol = TokenProvider(),
+        sharedFileService: SharedFileServiceProtocol = SharedFileService(),
+        notificationService: NotificationServiceProtocol = NotificationService(),
+        profileSyncService: ProfileUsageSyncServiceProtocol = ProfileUsageSyncService()
+    ) {
+        self.repository = repository
+        self.tokenProvider = tokenProvider
+        self.sharedFileService = sharedFileService
+        self.notificationService = notificationService
+        self.profileSyncService = profileSyncService
+    }
+
+    func refresh(thresholds: UsageThresholds = .default, force: Bool = false) async {
+        // Prevent concurrent refreshes
+        guard !isLoading else { return }
+
+        // Multi-account (clausona): fan out a usage sync for every registered
+        // profile. Fire-and-forget and self-throttled; runs even when the
+        // default account has no token so secondary widgets stay fresh.
+        scheduleProfileSync(force: force)
+
+        // Resolve token
+        guard let token = tokenProvider.currentToken() else {
+            hasConfig = false
+            errorState = .tokenUnavailable
+            return
+        }
+        hasConfig = true
+
+        // Decay fast mode after 10 minutes
+        if currentSpeed == .fast, let start = fastModeStart,
+           Date().timeIntervalSince(start) > 600 {
+            currentSpeed = .normal
+            fastModeStart = nil
+        }
+
+        // Interval check using currentSpeed
+        if !force, let last = lastUpdate,
+           Date().timeIntervalSince(last) < effectiveInterval {
+            return
+        }
+
+        // Respect Retry-After from previous 429 response
+        if !force, let retryAfter = retryAfterDate, Date() < retryAfter {
+            return
+        }
+
+        isLoading = true
+        defer { isLoading = false }
+
+        do {
+            let usage = try await repository.refreshUsage(token: token, proxyConfig: proxyConfig)
+            applySuccess(usage: usage)
+        } catch let error as APIError {
+            lastAPIError = error.diagnosticSnapshot
+            switch error {
+            case .tokenExpired, .noToken:
+                // Invalidate cached token so next read re-checks Keychain for a fresh one
+                tokenProvider.invalidateToken()
+                // Retry once with a fresh token
+                if let freshToken = tokenProvider.currentToken(), freshToken != token {
+                    do {
+                        let usage = try await repository.refreshUsage(token: freshToken, proxyConfig: proxyConfig)
+                        applySuccess(usage: usage)
+                        return
+                    } catch {
+                        // Retry also failed - fall through to set error
+                    }
+                }
+                errorState = .tokenUnavailable
+                if let toggles = notifTogglesProvider?() {
+                    notificationService.notifyTokenExpired(toggle: toggles.tokenExpired)
+                }
+            case .rateLimited(let retryAfter, _, _):
+                currentSpeed = .slow
+                // /api/oauth/usage returns 429 with Retry-After: 0 (or no header)
+                // when the throttle kicks in. Anthropic has known issues making
+                // this endpoint return persistent 429s for hours with no useful
+                // Retry-After (see anthropics/claude-code#31637 + #31021).
+                //
+                // Strategy: if the server gives us a real positive Retry-After
+                // we honor it. Otherwise use exponential backoff capped at 6h.
+                // Earlier passes (30 min, 1h, 2h, 4h) recover quickly when the
+                // throttle lifts on its own.
+                let result = RateLimitBackoff.nextRetryDate(
+                    consecutiveRateLimits: consecutiveRateLimits,
+                    serverRetryAfter: retryAfter
+                )
+                consecutiveRateLimits = result.consecutiveRateLimits
+                retryAfterDate = result.date
+                errorState = .rateLimited
+            default:
+                errorState = .networkError
+            }
+        } catch {
+            lastAPIError = LastAPIError(
+                httpStatusCode: nil,
+                retryAfterHeader: nil,
+                endpoint: "(unknown)",
+                timestamp: Date(),
+                underlyingError: error.localizedDescription
+            )
+            errorState = .networkError
+        }
+    }
+
+    /// Only refreshes if lastUpdate is older than 120 seconds (for wake handler)
+    func refreshIfStale(thresholds: UsageThresholds = .default) async {
+        guard lastUpdate == nil || Date().timeIntervalSince(lastUpdate!) > 120 else { return }
+        await refresh(thresholds: thresholds, force: true)
+    }
+
+    /// Switch to fast mode for FSEvents token changes
+    func switchToFastMode() {
+        currentSpeed = .fast
+        fastModeStart = Date()
+    }
+
+    /// Called when the token file changes on disk or the user taps "Retry now".
+    /// Invalidates the cached token so the next refresh reads a fresh one,
+    /// and clears the rate-limit backoff so the refresh actually fires.
+    func handleTokenChange() {
+        tokenProvider.invalidateToken()
+        retryAfterDate = nil
+        switchToFastMode()
+    }
+
+    /// Detects an OAuth token rotation that the file watcher cannot see: on
+    /// modern macOS the active token lives in the Keychain, so a `cswap` /
+    /// `claude login` account swap rotates it with no filesystem event and the
+    /// cached token (hence the displayed usage and plan badge) keeps belonging
+    /// to the previous account until a 401. Polling the token source on each
+    /// auto-refresh tick closes that gap. When a rotation is detected, the
+    /// stale state is dropped: clear the rate-limit backoff, force a profile
+    /// re-fetch, and switch to fast mode so the new account's data shows up
+    /// promptly. Returns true when the caller should force a usage refresh.
+    func reconcileTokenIfChanged() -> Bool {
+        guard tokenProvider.refreshTokenIfChanged() else { return false }
+        retryAfterDate = nil
+        consecutiveRateLimits = 0
+        lastProfileFetch = nil
+        switchToFastMode()
+        return true
+    }
+
+    func loadCached() {
+        if let cached = cachedUsage {
+            primaryUsage = cached.usage
+            updateUI(from: cached.usage)
+            lastUpdate = cached.fetchDate
+        }
+    }
+
+    func reloadConfig(thresholds: UsageThresholds = .default) {
+        let token = tokenProvider.currentToken()
+        hasConfig = token != nil
+        errorState = token != nil ? .none : .tokenUnavailable
+        loadCached()
+        // Seed the switcher from whatever clausona synced last run, before the
+        // first async sync cycle of this launch completes.
+        refreshAccountSwitcher()
+        notificationService.requestPermission()
+        WidgetReloader.scheduleReload()
+        refreshTask?.cancel()
+        refreshTask = Task {
+            await refresh(thresholds: thresholds, force: true)
+            // Fetch the profile right after the first usage refresh so the
+            // plan badge (PRO / MAX / TEAM) shows up immediately instead of
+            // waiting 10 minutes for the auto-refresh cycle. `refreshProfile`
+            // is internally throttled to 5 min, so this is safe to call on
+            // every reload.
+            await refreshProfile()
+        }
+    }
+
+    func startAutoRefresh(interval: TimeInterval = 600, thresholds: UsageThresholds = .default) {
+        autoRefreshTask?.cancel()
+        autoRefreshTask = Task { [weak self] in
+            // Wait first - reloadConfig already triggers an initial refresh
+            try? await Task.sleep(for: .seconds(interval))
+            // Fetch profile once on first cycle (deferred from startup to save rate limit)
+            if let self { await self.refreshProfile() }
+            while !Task.isCancelled {
+                guard let self else { return }
+                // Catch account swaps (cswap / claude login) the file watcher
+                // misses because the token rotates in the Keychain.
+                let rotated = self.reconcileTokenIfChanged()
+                await self.refresh(thresholds: thresholds, force: rotated)
+                if rotated { await self.refreshProfile() }
+                let delay = self.effectiveInterval
+                try? await Task.sleep(for: .seconds(delay))
+            }
+        }
+    }
+
+    func stopAutoRefresh() {
+        autoRefreshTask?.cancel()
+    }
+
+    func reauthenticate() async {
+        await refresh(force: true)
+    }
+
+    func testConnection() async -> ConnectionTestResult {
+        guard let token = tokenProvider.currentToken() else {
+            return ConnectionTestResult(success: false, message: String(localized: "error.notoken"))
+        }
+        do {
+            _ = try await repository.testConnection(token: token, proxyConfig: proxyConfig)
+            return ConnectionTestResult(success: true, message: "OK")
+        } catch {
+            return ConnectionTestResult(success: false, message: error.localizedDescription)
+        }
+    }
+
+    func connectAutoDetect() async -> ConnectionTestResult {
+        guard let token = tokenProvider.currentToken() else {
+            return ConnectionTestResult(success: false, message: String(localized: "error.notoken"))
+        }
+        do {
+            _ = try await repository.testConnection(token: token, proxyConfig: proxyConfig)
+            hasConfig = true
+            return ConnectionTestResult(success: true, message: "OK")
+        } catch {
+            return ConnectionTestResult(success: false, message: error.localizedDescription)
+        }
+    }
+
+    private var lastProfileFetch: Date?
+
+    func refreshProfile() async {
+        guard let token = tokenProvider.currentToken() else { return }
+        // Throttle: profile rarely changes, skip if fetched less than 5min ago
+        if let last = lastProfileFetch, Date().timeIntervalSince(last) < 300 { return }
+        do {
+            let profile = try await repository.fetchProfile(token: token, proxyConfig: proxyConfig)
+            planType = PlanType(from: profile.account, organization: profile.organization)
+            rateLimitTier = profile.organization?.rateLimitTier
+            organizationName = profile.organization?.name
+            lastProfileFetch = Date()
+        } catch {
+            // Profile fetch failure is non-critical - don't update errorState
+        }
+    }
+
+    /// Applies a successful usage fetch: updates the published UI state, clears
+    /// every error/backoff field, resets the adaptive speed, and fires the
+    /// notification + widget side effects. Shared by the nominal path and the
+    /// post-401 retry so the two can never drift.
+    private func applySuccess(usage: UsageResponse) {
+        primaryUsage = usage
+        // A secondary clausona account is being displayed: don't clobber it
+        // with the primary's own fetch. Its own snapshot arrives separately
+        // via `refreshAccountSwitcher()` once `ProfileUsageSyncService` syncs it.
+        if selectedAccount == nil || selectedAccount!.isPrimary {
+            updateUI(from: usage)
+        }
+        errorState = .none
+        lastAPIError = nil
+        lastUpdate = Date()
+        if currentSpeed == .slow {
+            currentSpeed = .normal
+        }
+        retryAfterDate = nil
+        consecutiveRateLimits = 0
+        WidgetReloader.scheduleReload()
+        evaluateNotifications(usage: usage)
+    }
+
+    // MARK: - Private
+
+    /// `usage: nil` clears every published metric back to its empty state -
+    /// used when the currently-selected account has no synced snapshot yet
+    /// (e.g. just switched to an account that's still rate-limited), so the
+    /// dashboard never keeps showing a *different* account's stale numbers.
+    func updateUI(from usage: UsageResponse?) {
+        lastUsage = usage
+        fiveHourPct = Int(usage?.fiveHour?.utilization ?? 0)
+        sevenDayPct = Int(usage?.sevenDay?.utilization ?? 0)
+        sonnetPct = Int(usage?.sevenDaySonnet?.utilization ?? 0)
+        opusPct = Int(usage?.sevenDayOpus?.utilization ?? 0)
+        coworkPct = Int(usage?.sevenDayCowork?.utilization ?? 0)
+        fablePct = Int(usage?.sevenDayFable?.utilization ?? 0)
+        oauthAppsPct = Int(usage?.sevenDayOauthApps?.utilization ?? 0)
+        designPct = Int(usage?.sevenDayDesign?.utilization ?? 0)
+        hasOpus = usage?.sevenDayOpus != nil
+        hasCowork = usage?.sevenDayCowork != nil
+        hasFable = usage?.sevenDayFable != nil
+        hasDesign = usage?.sevenDayDesign != nil
+        extraUsage = usage?.extraUsage
+
+        refreshResetCountdown()
+
+        if let usage {
+            applyPacing(PacingCalculator.calculateAll(from: usage, margin: Double(pacingMargin), activeDays: pacingSchedule.effectiveActiveDays, activeHours: pacingSchedule.effectiveHours))
+        } else {
+            applyPacing([:])
+        }
+    }
+
+    func refreshResetCountdown() {
+        let session = ResetCountdownFormatter.session(from: lastUsage?.fiveHour?.resetsAtDate)
+        fiveHourReset = session.relative
+        fiveHourResetAbsolute = session.absolute
+        let weekly = ResetCountdownFormatter.weekly(from: lastUsage?.sevenDay?.resetsAtDate)
+        sevenDayReset = weekly.relative
+        sevenDayResetAbsolute = weekly.absolute
+        // Design shares the 7d cadence.
+        let design = ResetCountdownFormatter.weekly(from: lastUsage?.sevenDayDesign?.resetsAtDate)
+        designReset = design.relative
+        designResetAbsolute = design.absolute
+        // Fable is a weekly bucket with its own reset timestamp.
+        let fable = ResetCountdownFormatter.weekly(from: lastUsage?.sevenDayFable?.resetsAtDate)
+        fableReset = fable.relative
+        fableResetAbsolute = fable.absolute
+        // Sonnet also uses the 7d cadence - it's a separate Sonnet-specific pool
+        // on top of the global weekly limit.
+        let sonnet = ResetCountdownFormatter.weekly(from: lastUsage?.sevenDaySonnet?.resetsAtDate)
+        sonnetReset = sonnet.relative
+        sonnetResetAbsolute = sonnet.absolute
+    }
+
+    func recalculatePacing() {
+        guard let usage = lastUsage else { return }
+        applyPacing(PacingCalculator.calculateAll(from: usage, margin: Double(pacingMargin), activeDays: pacingSchedule.effectiveActiveDays, activeHours: pacingSchedule.effectiveHours))
+    }
+
+    /// Builds metric snapshots + pacing zones from the latest API response and
+    /// hands them to `NotificationService.evaluate` along with the current
+    /// toggles. Skipped when no toggles provider is wired (e.g. tests).
+    private func evaluateNotifications(usage: UsageResponse) {
+        guard let toggles = notifTogglesProvider?() else { return }
+
+        let fiveHourSnap = MetricSnapshot(
+            pct: fiveHourPct,
+            resetsAt: usage.fiveHour?.resetsAtDate,
+            windowDuration: 5 * 3600,
+            utilization: usage.fiveHour?.utilization ?? Double(fiveHourPct)
+        )
+        let sevenDaySnap = MetricSnapshot(
+            pct: sevenDayPct,
+            resetsAt: usage.sevenDay?.resetsAtDate,
+            windowDuration: 7 * 86_400,
+            utilization: usage.sevenDay?.utilization ?? Double(sevenDayPct)
+        )
+        let sonnetSnap = MetricSnapshot(
+            pct: sonnetPct,
+            resetsAt: usage.sevenDaySonnet?.resetsAtDate,
+            windowDuration: 7 * 86_400,
+            utilization: usage.sevenDaySonnet?.utilization ?? Double(sonnetPct)
+        )
+        let designSnap = MetricSnapshot(
+            pct: designPct,
+            resetsAt: usage.sevenDayDesign?.resetsAtDate,
+            windowDuration: 7 * 86_400,
+            utilization: usage.sevenDayDesign?.utilization ?? Double(designPct)
+        )
+        let fableSnap = MetricSnapshot(
+            pct: fablePct,
+            resetsAt: usage.sevenDayFable?.resetsAtDate,
+            windowDuration: 7 * 86_400,
+            utilization: usage.sevenDayFable?.utilization ?? Double(fablePct)
+        )
+
+        notificationService.evaluate(
+            fiveHour: fiveHourSnap,
+            sevenDay: sevenDaySnap,
+            sonnet: sonnetSnap,
+            design: designSnap,
+            fable: fableSnap,
+            sessionPacing: fiveHourPacing?.zone,
+            weeklyPacing: pacingZone,
+            extraUsage: extraUsage,
+            toggles: toggles
+        )
+
+        notificationService.scheduleResetReminders(
+            sessionResetsAt: usage.fiveHour?.resetsAtDate,
+            weeklyResetsAt: usage.sevenDay?.resetsAtDate,
+            toggles: toggles
+        )
+    }
+
+    private func applyPacing(_ allPacing: [PacingBucket: PacingResult]) {
+        if let pacing = allPacing[.sevenDay] {
+            pacingDelta = Int(pacing.delta)
+            pacingZone = pacing.zone
+            pacingResult = pacing
+        } else {
+            pacingDelta = 0
+            pacingZone = .onTrack
+            pacingResult = nil
+        }
+        fiveHourPacing = allPacing[.fiveHour]
+        sonnetPacing = allPacing[.sonnet]
+    }
+}

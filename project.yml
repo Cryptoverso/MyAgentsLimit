@@ -1,0 +1,110 @@
+name: MyAgentsLimit
+options:
+  bundleIdPrefix: com.cryptoverso
+  deploymentTarget:
+    macOS: "14.0"
+  xcodeVersion: "15.0"
+  groupSortPosition: top
+  defaultLocalization: en
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    # Signed with the CoinNodes Ltda Apple Developer account (paid program).
+    # Release builds for distribution are re-signed with Developer ID
+    # Application + hardened runtime before notarization.
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: VJP92994B9
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ARCHS: "arm64 x86_64"
+
+targets:
+  MyAgentsLimitApp:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cryptoverso.myagentslimit
+        # Spaces intentional: Finder/Spotlight show the bundle name, not
+        # CFBundleDisplayName, so the .app itself must carry the readable name.
+        PRODUCT_NAME: "MyAgentsLimit"
+        CODE_SIGN_ENTITLEMENTS: App/App.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        LSApplicationCategoryType: public.app-category.utilities
+        CFBundleDisplayName: MyAgentsLimit
+        LSUIElement: true
+        LSMultipleInstancesProhibited: true
+        CFBundleURLTypes:
+          - CFBundleURLName: com.cryptoverso.myagentslimit
+            CFBundleURLSchemes:
+              - myagentslimit
+    preBuildScripts:
+      - script: |
+          osacompile -o "$BUILT_PRODUCTS_DIR/$PRODUCT_NAME.app/Contents/Resources/MyAgentsLimitInstaller.app" "$SRCROOT/App/Resources/installer.applescript"
+        name: Compile installer applets
+    dependencies:
+      - target: MyAgentsLimitWidgetExtension
+        embed: true
+
+  MyAgentsLimitTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests
+      - path: Shared
+      - path: App/Onboarding/OnboardingViewModel.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cryptoverso.myagentslimit.tests
+        CODE_SIGN_IDENTITY: ""
+        CODE_SIGNING_REQUIRED: "NO"
+
+  MyAgentsLimitWidgetExtension:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Widget
+        excludes:
+          - Info.plist
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cryptoverso.myagentslimit.widget
+        PRODUCT_NAME: MyAgentsLimitWidgetExtension
+        CODE_SIGN_ENTITLEMENTS: Widget/Widget.entitlements
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks"
+    info:
+      path: Widget/Info.plist
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+
+schemes:
+  MyAgentsLimitTests:
+    build:
+      targets:
+        MyAgentsLimitTests: [test]
+    test:
+      config: Debug
+      targets:
+        - MyAgentsLimitTests
+
+  MyAgentsLimitApp:
+    build:
+      targets:
+        MyAgentsLimitApp: all
+        MyAgentsLimitWidgetExtension: all
+    run:
+      config: Debug
+    archive:
+      config: Release

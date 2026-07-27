@@ -1,0 +1,39 @@
+build/
+*.xcodeproj
+*.xcworkspace
+DerivedData/
+.DS_Store
+xcuserdata/
+*.zip
+*.dmg
+*.app
+
+# Claude Code
+.claude/
+.worktrees/
+
+# Dependencies
+Pods/
+.swiftpm/
+
+# Environment
+.env*
+.superpowers/
+docs/superpowers/
+
+# Secrets / signing material
+*.p12
+*.pem
+*.key
+*.pfx
+*.cer
+*.mobileprovision
+*.provisionprofile
+secrets.*
+credentials.*
+
+# Orca / planos e arquivos locais (nao versionar)
+untitle*
+orca-*
+orca-paste*
+*plan.md

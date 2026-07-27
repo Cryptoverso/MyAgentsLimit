@@ -1,0 +1,95 @@
+name: release
+
+# Builds, signs (Developer ID + hardened runtime), notarizes and staples
+# MyAgentsLimit, then publishes the DMG as a GitHub Release.
+#
+# Trigger: push a version tag (git tag v1.0.0 && git push --tags) or run
+# manually. Required secrets (all set):
+#   APPLE_CERT_P12_BASE64 / APPLE_CERT_PASSWORD - Developer ID Application p12
+#   APPLE_API_KEY_BASE64 / APPLE_API_KEY_ID / APPLE_API_ISSUER - App Store
+#   Connect API key used by notarytool.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen || brew link xcodegen
+
+      - name: Generate project + restore widget NSExtension
+        run: |
+          xcodegen generate
+          plutil -insert NSExtension -json '{"NSExtensionPointIdentifier":"com.apple.widgetkit-extension"}' Widget/Info.plist
+
+      - name: Import Developer ID certificate
+        env:
+          APPLE_CERT_P12_BASE64: ${{ secrets.APPLE_CERT_P12_BASE64 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+        run: |
+          echo "$APPLE_CERT_P12_BASE64" | base64 -d > /tmp/devid.p12
+          security create-keychain -p "ci-keychain" build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p "ci-keychain" build.keychain
+          security import /tmp/devid.p12 -k build.keychain -P "$APPLE_CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "ci-keychain" build.keychain
+          security find-identity -v -p codesigning build.keychain
+
+      - name: Build (unsigned; signed manually below)
+        run: |
+          xcodebuild -project MyAgentsLimit.xcodeproj -scheme MyAgentsLimitApp \
+            -configuration Release -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Sign (widget -> installer applet -> app, hardened runtime)
+        run: |
+          IDENT="Developer ID Application"
+          APP="build/Build/Products/Release/MyAgentsLimit.app"
+          codesign --force --options runtime --timestamp --sign "$IDENT" \
+            --entitlements Widget/Widget.entitlements \
+            "$APP/Contents/PlugIns/MyAgentsLimitWidgetExtension.appex"
+          codesign --force --options runtime --timestamp --sign "$IDENT" \
+            "$APP/Contents/Resources/MyAgentsLimitInstaller.app"
+          codesign --force --options runtime --timestamp --sign "$IDENT" \
+            --entitlements App/App.entitlements "$APP"
+          codesign --verify --deep --strict "$APP"
+          # The widget must keep its sandbox entitlement after signing.
+          codesign -d --entitlements - "$APP/Contents/PlugIns/MyAgentsLimitWidgetExtension.appex" | grep app-sandbox
+
+      - name: Notarize + staple
+        env:
+          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          echo "$APPLE_API_KEY_BASE64" | base64 -d > /tmp/AuthKey.p8
+          cd build/Build/Products/Release
+          ditto -c -k --keepParent MyAgentsLimit.app /tmp/MyAgentsLimit.zip
+          xcrun notarytool submit /tmp/MyAgentsLimit.zip \
+            --key /tmp/AuthKey.p8 --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER" \
+            --wait
+          xcrun stapler staple MyAgentsLimit.app
+          xcrun stapler validate MyAgentsLimit.app
+          spctl --assess --verbose MyAgentsLimit.app
+
+      - name: Package DMG
+        run: |
+          mkdir -p dmg-staging
+          cp -R "build/Build/Products/Release/MyAgentsLimit.app" dmg-staging/
+          hdiutil create -volname "MyAgentsLimit" -srcfolder dmg-staging \
+            -ov -format UDZO MyAgentsLimit.dmg
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" MyAgentsLimit.dmg --generate-notes

@@ -1,0 +1,858 @@
+/* Menu Bar */
+"menubar.refresh" = "Refresh";
+"menubar.settings" = "Settings";
+"menubar.quit" = "Quit";
+"menubar.hide" = "Hide from menu bar";
+"menubar.show" = "Show in menu bar";
+"menubar.updated" = "Updated %@";
+
+/* Metrics */
+"metric.session" = "5h";
+"metric.design" = "Design";
+"metric.serviceStatus" = "Service status";
+"settings.group.design" = "Claude Design";
+
+/* Extra usage (paid credits pool) */
+"dashboard.extra.title" = "Extra credits";
+"dashboard.extra.separator" = "/";
+"dashboard.extra.monthly" = "this month";
+"dashboard.extra.noLimit" = "Monthly limit not set";
+"metric.extraCredits" = "Extra Credits";
+"metric.sessionReset" = "Session reset countdown";
+"settings.pacing.style" = "Pacing style";
+"settings.group.session" = "Session (5h)";
+"settings.group.weekly" = "Weekly";
+"settings.group.sonnet" = "Sonnet";
+"metric.weekly" = "Weekly";
+"metric.quota" = "Quota";
+"metric.sonnet" = "Sonnet";
+"metric.reset" = "Resets in %@";
+
+/* Widget */
+"widget.session" = "Session";
+"widget.weekly" = "Weekly";
+"widget.sonnet" = "Sonnet";
+"widget.session.subtitle" = "5h sliding window";
+"widget.weekly.full" = "Weekly";
+"widget.weekly.subtitle" = "Opus + Sonnet + Haiku";
+"widget.sonnet.subtitle" = "Dedicated limit";
+"widget.offline" = "Offline";
+"widget.loading" = "Loading...";
+"widget.reset" = "Reset %@";
+"widget.soon" = "Soon";
+"widget.updated" = "Upd. %@";
+"widget.refresh.interval" = "15 min";
+"widget.refresh.button" = "Refresh";
+"widget.description.usage" = "Monitor your Claude usage in real time";
+"widget.description.pacing" = "Your Claude usage pace";
+"widget.title.sessionRing" = "Session Ring";
+"widget.description.sessionRing" = "Big ring gauge for your 5h session window with Smart Color";
+"widget.title.pacingGraph" = "Pacing Graph";
+"widget.description.pacingGraph" = "See your pace versus the ideal trajectory in one glance";
+"widget.title.historySparkline" = "Tokens History";
+"widget.description.historySparkline" = "Last 7 days of token usage with daily totals and trend";
+"widget.title.usage" = "My Limits:";
+"widget.title.pacingGlance" = "Pacing Glance";
+"widget.pacing.title" = "Weekly Pace";
+"widget.pacing.session" = "5h";
+"widget.pacing.weekly" = "7d";
+"widget.design" = "Design";
+"widget.extra" = "Extra Credits";
+"widget.title.extraCredits" = "Extra Credits";
+"widget.description.extraCredits" = "Track your paid Extra Credits pool: spend, monthly limit and percentage used";
+"widget.extra.disabled" = "Extra Credits not enabled";
+"widget.history.title" = "History";
+"widget.history.last7days" = "Last 7 days";
+"widget.history.total" = "Total";
+"widget.history.vsYesterday" = "vs yesterday";
+"widget.history.stale" = "Open the app to refresh";
+"widget.history.empty.title" = "No history yet";
+"widget.history.empty.body" = "Open MyAgentsLimit so it can index your sessions";
+
+/* Settings */
+"settings.subtitle" = "Monitor your Claude usage";
+"settings.test" = "Test";
+"settings.refresh" = "Refresh";
+"settings.refresh.title" = "Refresh";
+"settings.refresh.interval" = "Polling interval";
+"settings.refresh.warning" = "Below 5 min may trigger API rate limits (429)";
+"settings.guide" = "Guide";
+"settings.testing" = "Testing...";
+"settings.clickbehavior" = "Menu Bar Click";
+"settings.clickbehavior.popover" = "Quick Glance";
+"settings.clickbehavior.dashboard" = "Dashboard";
+"settings.menubar.toggle" = "Show in menu bar";
+"settings.menubar.preview" = "Live preview";
+"settings.group.chrome" = "Chrome";
+"settings.group.chrome.hint" = "Style and shape of the bar.";
+"settings.group.pin" = "What to pin";
+"settings.group.pin.hint" = "Tap a chip to pin or unpin a metric. Active chips reveal their format options inline.";
+"settings.group.colors" = "Colors";
+"settings.group.colors.hint" = "Theme the menu bar text. Smart Color (in Themes) takes over the reset countdown when enabled.";
+"settings.metric.format" = "Format";
+"settings.theme.color.custom" = "Custom";
+"settings.theme.color.mono" = "Monochrome";
+"settings.menubar.title" = "Menu bar";
+"settings.tab.connection" = "Connection";
+"settings.tab.display" = "Display";
+"settings.session.reset" = "Show reset countdown";
+"pacing.session.label" = "Session pacing";
+"pacing.weekly.label" = "Weekly pacing";
+"pacing.sonnet.label" = "Sonnet pacing";
+"settings.display.sonnet" = "Display Sonnet";
+"settings.metrics.pinned" = "Pinned metrics";
+"settings.metrics.pinned.footer" = "Choose which metrics appear in the menu bar.";
+"settings.pacing.display" = "Pacing display";
+"settings.pacing.dot" = "Dot only";
+"settings.pacing.dotdelta" = "Dot + delta (%)";
+"settings.tab.proxy" = "Proxy";
+"settings.proxy.toggle" = "Enable SOCKS5 proxy";
+"settings.proxy.footer" = "Useful behind a corporate firewall via an SSH tunnel.";
+"settings.proxy.config" = "Proxy configuration";
+"settings.proxy.host" = "Host";
+"settings.proxy.port" = "Port";
+"settings.proxy.hint" = "Example: ssh -D 1080 user@bastion then enable the proxy here.";
+"settings.about.title" = "About";
+"settings.about.repository" = "Source code";
+"settings.about.repository.hint" = "Browse the codebase on GitHub";
+"settings.about.issues" = "Report an issue";
+"settings.about.issues.hint" = "Bug reports and feature requests";
+"settings.about.releases" = "Release notes";
+"settings.about.releases.hint" = "Changelog and previous versions";
+"settings.connected" = "Connected";
+"settings.disconnected" = "Not connected";
+"settings.redetect" = "Re-detect";
+"settings.general.title" = "General";
+"settings.launchAtLogin" = "Launch at login";
+"settings.launchAtLogin.hint" = "Open MyAgentsLimit automatically when you sign in to macOS. You can toggle this from System Settings → General → Login Items as well.";
+"settings.launchInBackground" = "Launch in background";
+"settings.launchInBackground.hint" = "Start in the menu bar only and skip opening the dashboard window. Open it any time from the menu bar (right-click the icon, then Open).";
+"settings.disablePopover" = "Disable popover";
+"settings.disablePopover.hint" = "Clicking the menu bar icon opens the dashboard window directly instead of the popover. Right-click keeps showing the quick menu. The app keeps refreshing widgets in the background after you close the window.";
+"settings.general.replayOnboarding" = "Replay onboarding";
+"settings.general.replayOnboarding.hint" = "Restart the welcome flow from the beginning. Useful to reconnect, review notification permissions, or rediscover features.";
+"settings.general.replayOnboarding.action" = "Replay";
+
+/* Connect */
+"connect.button" = "Connect";
+"connect.subtitle" = "MyAgentsLimit discovers accounts automatically once the agent's CLI is signed in on this Mac. Sign in below, then come back - the account shows up on its own.";
+"connect.oauth.success" = "Connected via Claude Code";
+"connect.method.oauth" = "Claude Code (auto)";
+"connect.noclaudecode" = "Claude Code not detected. Install it and sign in first.";
+
+/* Guide */
+"guide.title" = "Setup Guide";
+"guide.oauth.title" = "Claude Code";
+"guide.oauth.badge" = "Recommended";
+"guide.oauth.step1" = "Install **Claude Code** (Anthropic's CLI)";
+"guide.oauth.step2" = "Open MyAgentsLimit and click **Connect**";
+"guide.oauth.step3" = "Done - token refreshes automatically";
+"guide.widget" = "Add the widget";
+"guide.widget.detail" = "Right-click desktop > **Edit Widgets** > **MyAgentsLimit**";
+
+/* Multi-account (clausona) */
+"widget.profile.active" = "Active account";
+"widget.profile.nodata" = "No data yet for “%@” - open MyAgentsLimit to sync.";
+
+/* Errors - API */
+"error.notoken" = "No OAuth token found. Install Claude Code and click Connect.";
+"error.tokenexpired" = "OAuth token expired - relaunch Claude Code to refresh it";
+"error.invalidurl" = "Invalid URL";
+"error.invalidresponse" = "Invalid server response";
+"error.http" = "HTTP error %d";
+"error.ratelimited" = "Rate limited";
+"error.network" = "Network error: %@";
+"error.network.generic" = "Network error - couldn't reach the usage API. Check your connection.";
+"error.invalidresponse.short" = "Invalid response";
+"error.keychainlocked" = "Keychain locked - will retry automatically";
+"error.unsupportedplan" = "Usage data not available - Claude Pro or Team plan required";
+"error.banner.keychain" = "Keychain locked";
+"error.banner.keychain.hint" = "Will retry automatically - or open Settings to re-authorize";
+"error.banner.reauth" = "Authorization needed";
+"error.banner.reauth.hint" = "Token expired and automatic recovery failed";
+"error.banner.reauth.button" = "Re-authorize";
+"error.banner.apiunavailable" = "Usage API throttled by Anthropic";
+"error.banner.apiunavailable.hint" = "This is a rate limit on Anthropic's usage API, not your token or setup. Nothing for you to fix - MyAgentsLimit keeps retrying and refreshes as soon as the limit clears (known issue: anthropics/claude-code#31637).";
+"error.banner.apiunavailable.settings" = "This is on Anthropic's side (their usage API), not your token or setup. MyAgentsLimit retries automatically and recovers when the limit clears.";
+"error.banner.apiunavailable.learnmore" = "Learn more";
+"error.banner.lastupdate" = "Last successful update: %@";
+"error.banner.retry.button" = "Retry now";
+"error.banner.diagnostic.button" = "Copy diagnostic";
+"error.banner.diagnostic.copied" = "Copied";
+
+/* Connection Test */
+"test.success" = "Connected - Session: %d%%";
+"test.expired" = "Session expired or invalid (HTTP %d)";
+"test.ratelimited" = "Connected - rate limited, will retry shortly";
+"test.http" = "HTTP error %d";
+
+/* Pacing - 5h session (sprint feel) */
+"pacing.session.chill.1" = "Cool 5h";
+"pacing.session.chill.2" = "Time to spare";
+"pacing.session.chill.3" = "Easy session";
+"pacing.session.ontrack.1" = "Locked in";
+"pacing.session.ontrack.2" = "Session rhythm";
+"pacing.session.ontrack.3" = "Right on the hour";
+"pacing.session.warning.1" = "Session warming";
+"pacing.session.warning.2" = "5h edging up";
+"pacing.session.warning.3" = "Tempo creeping";
+"pacing.session.hot.1" = "5h on fire";
+"pacing.session.hot.2" = "Session blazing";
+"pacing.session.hot.3" = "Burning the hour";
+
+/* Pacing - weekly (marathon feel) */
+"pacing.weekly.chill.1" = "Easy week";
+"pacing.weekly.chill.2" = "Plenty of week";
+"pacing.weekly.chill.3" = "Calm cycle";
+"pacing.weekly.ontrack.1" = "Weekly cadence";
+"pacing.weekly.ontrack.2" = "Steady week";
+"pacing.weekly.ontrack.3" = "Marathon rhythm";
+"pacing.weekly.warning.1" = "Week picking up";
+"pacing.weekly.warning.2" = "Pace creeping";
+"pacing.weekly.warning.3" = "Cadence edging";
+"pacing.weekly.hot.1" = "Week's burning";
+"pacing.weekly.hot.2" = "Cycle blazing";
+"pacing.weekly.hot.3" = "Torching the week";
+
+"pacing.label" = "Pacing";
+"pacing.reset" = "reset %@";
+
+/* Pacing Margin */
+"settings.pacing.margin" = "Pacing Sensitivity";
+"settings.pacing.margin.value" = "Margin";
+"settings.pacing.margin.hint" = "Tolerance band around the ideal pace. On track stays within ±margin, warning fires once you drift further, hot kicks in beyond 2x the margin.";
+"settings.pacing.workweek" = "Workweek pacing";
+"settings.pacing.workweek.hint" = "Pace only counts your active days, so off-days don't make you look ahead of pace. Applies to the weekly and Sonnet gauges, not the 5h session.";
+"settings.pacing.workweek.hours" = "Active hours";
+"pacing.workweek.badge.active" = "Workweek pacing on";
+"pacing.workweek.badge.offday" = "Off day, pacing resting until reset";
+"settings.workweek.popover.title" = "Workweek pacing";
+"settings.workweek.popover.intro" = "Pace your weekly usage over your working days only. Days you don't work don't count toward the expected pace, so you won't look ahead just because the weekend went by.";
+"settings.workweek.popover.point1.title" = "Pick your active days";
+"settings.workweek.popover.point1.desc" = "Only the hours on the days you select count toward the ideal pace line.";
+"settings.workweek.popover.point2.title" = "Off-days freeze the pace";
+"settings.workweek.popover.point2.desc" = "On excluded days the expected pace pauses and your full quota stays available until the reset.";
+"settings.workweek.popover.point3.title" = "Weekly and Sonnet only";
+"settings.workweek.popover.point3.desc" = "Applies to the 7-day gauges. The 5h session is intraday, so it's never schedule-adjusted.";
+"settings.workweek.popover.footer" = "Works whatever your reset day is, since any 7-day window holds the same set of active days.";
+
+/* Notifications - test + token + pacing + reset reminders */
+"notif.title.test" = "Hey, you're set";
+"notif.body.test" = "If you see this, notifications work";
+
+"notif.title.token" = "Token's stale";
+"notif.body.token" = "Reconnect to keep tracking";
+
+"notif.title.pacing.hot" = "Burning hot";
+"notif.body.pacing.hot" = "Way ahead of pace, pump the brakes";
+"notif.title.pacing.warning" = "Drifting fast";
+"notif.body.pacing.warning" = "A touch faster than ideal, keep an eye";
+
+"notif.title.reminder.session" = "Session resets in %@";
+"notif.body.reminder.session" = "Save your spot or send it";
+"notif.title.reminder.weekly" = "Weekly resets in %@";
+"notif.body.reminder.weekly" = "Last lap on the cycle";
+"notif.duration.minutes" = "%d min";
+"notif.duration.hours" = "%d h";
+
+/* Notifications - 5h session */
+"notif.title.fivehour.orange.chill" = "Pace check";
+"notif.title.fivehour.orange.ontrack" = "Session getting heavy";
+"notif.title.fivehour.orange.warning" = "Drifting on the 5h";
+"notif.title.fivehour.orange.hot" = "Burning the 5h";
+"notif.title.fivehour.red" = "5h almost capped";
+"notif.title.fivehour.green" = "5h cleared";
+
+"notif.body.fivehour.orange.chill" = "Pace is fine, resets in %@";
+"notif.body.fivehour.orange.ontrack" = "On track, resets in %@";
+"notif.body.fivehour.orange.warning" = "A touch fast, %@ left";
+"notif.body.fivehour.orange.hot" = "Way ahead of pace, %@ left";
+"notif.body.fivehour.orange.fallback" = "Past the warning level";
+"notif.body.fivehour.red" = "Easy until reset, %@ left";
+"notif.body.fivehour.red.fallback" = "Limit almost reached";
+"notif.body.fivehour.green" = "Fresh slate at %@";
+"notif.body.fivehour.green.fallback" = "Fresh slate, you're back";
+
+/* Notifications - 7d weekly */
+"notif.title.weekly.orange" = "Weekly filling up";
+"notif.title.weekly.red" = "Weekly almost capped";
+"notif.title.weekly.green" = "Weekly reset";
+"notif.title.weekly.pace" = "Ahead of weekly pace";
+"notif.title.sonnet.pace" = "Ahead of Sonnet pace";
+"notif.title.design.pace" = "Ahead of Design pace";
+"notif.body.weekly.pace" = "You're ahead of an even weekly burn rate, not near the cap. Fine if intentional.";
+"notif.body.sonnet.pace" = "You're ahead of an even Sonnet burn rate, not near the cap. Fine if intentional.";
+"notif.body.design.pace" = "You're ahead of an even Design burn rate, not near the cap. Fine if intentional.";
+"notif.body.weekly.orange" = "Resets %@";
+"notif.body.weekly.orange.fallback" = "Past the weekly warning";
+"notif.body.weekly.red" = "Take it slow until %@";
+"notif.body.weekly.red.fallback" = "Weekly limit almost reached";
+"notif.body.weekly.green" = "New cycle, you're back at %@";
+"notif.body.weekly.green.fallback" = "New cycle, you're back";
+
+/* Notifications - Sonnet weekly */
+"notif.title.sonnet.orange" = "Sonnet pool heavy";
+"notif.title.sonnet.red" = "Sonnet almost gone";
+"notif.title.sonnet.green" = "Sonnet reset";
+"notif.body.sonnet.orange" = "Resets %@";
+"notif.body.sonnet.orange.fallback" = "Past the Sonnet warning";
+"notif.body.sonnet.red" = "Ease off until %@";
+"notif.body.sonnet.red.fallback" = "Sonnet pool almost out";
+"notif.body.sonnet.green" = "Sonnet refilled at %@";
+"notif.body.sonnet.green.fallback" = "Sonnet refilled, you're back";
+
+/* Notifications - Design weekly */
+"notif.title.design.orange" = "Design pool heavy";
+"notif.title.design.red" = "Design almost gone";
+"notif.title.design.green" = "Design reset";
+"notif.body.design.orange" = "Resets %@";
+"notif.body.design.orange.fallback" = "Past the Design warning";
+"notif.body.design.red" = "Ease off until %@";
+"notif.body.design.red.fallback" = "Design pool almost out";
+"notif.body.design.green" = "Design refilled at %@";
+"notif.body.design.green.fallback" = "Design refilled, you're back";
+
+/* Notifications - Extra credits */
+"notif.title.extra.orange" = "Extra pool getting low";
+"notif.title.extra.red" = "Extra pool almost dry";
+"notif.title.extra.green" = "Extra pool refilled";
+"notif.body.extra.orange" = "%d%% of your credits used";
+"notif.body.extra.red" = "%d%% used, time to top up?";
+"notif.body.extra.green" = "Pool back in the green";
+
+/* Notifications - Vendor status */
+"notif.title.status.claude.degraded" = "Claude is degraded";
+"notif.body.status.claude.degraded" = "Anthropic reports a service issue";
+"notif.title.status.claude.down" = "Claude is down";
+"notif.body.status.claude.down" = "Anthropic reports a major outage";
+"notif.title.status.claude.restored" = "Claude is back";
+"notif.body.status.claude.restored" = "Service restored";
+"settings.notifications.title" = "Notifications";
+"settings.notifications.status" = "Status";
+"settings.notifications.on" = "Enabled";
+"settings.notifications.off" = "Disabled";
+"settings.notifications.unknown" = "Not set";
+"settings.notifications.enable" = "Enable";
+"settings.notifications.open" = "Open Settings";
+"settings.notifications.test" = "Test";
+
+/* Notifications - settings groups + per-event labels */
+"settings.notifications.master" = "Notifications enabled";
+"settings.notifications.group.usage" = "Usage thresholds";
+"settings.notifications.group.usage.hint" = "Fires when a tracked metric crosses its warning or critical level.";
+"settings.notifications.track.fivehour" = "Track 5h session";
+"settings.notifications.track.weekly" = "Track 7d weekly";
+"settings.notifications.track.sonnet" = "Track Sonnet weekly";
+"settings.notifications.track.design" = "Track Claude Design weekly";
+"settings.notifications.recovery" = "Send recovery notifications";
+"settings.notifications.recovery.hint" = "When OFF, only escalations fire (no \"you're back\" message).";
+"settings.notifications.group.pacing" = "Pacing";
+"settings.notifications.group.pacing.hint" = "Based on the 4-zone pacing system, independent from threshold alerts.";
+"settings.notifications.pacing.hot" = "Burning hot";
+"settings.notifications.pacing.warning" = "Drifting fast";
+"settings.notifications.group.reset" = "Reset reminders";
+"settings.notifications.group.reset.hint" = "Heads up before the current cycle ends.";
+"settings.notifications.reset.session" = "Before session reset";
+"settings.notifications.reset.weekly" = "Before weekly reset";
+"settings.notifications.reset.offset.label" = "Fire";
+"settings.notifications.reset.offset.minutes" = "%d min before";
+"settings.notifications.reset.offset.hours" = "%d h before";
+"settings.notifications.group.extra" = "Extra credits";
+"settings.notifications.group.extra.hint" = "Only fires if the paid pool is enabled in your Anthropic plan.";
+"settings.notifications.extra" = "Pool warning / critical";
+"settings.notifications.group.health" = "Health";
+"settings.notifications.group.health.hint" = "Connection issues that might block tracking.";
+"settings.notifications.token" = "Token expired";
+"settings.notifications.status.degraded" = "Service degraded";
+"settings.notifications.status.restored" = "Service restored";
+
+/* Service Status */
+"sidebar.serviceStatus" = "Service Status";
+"sidebar.serviceStatus.subtitle" = "Outage monitoring for Claude";
+"settings.status.master" = "Monitoring";
+"settings.status.group.polling" = "Polling";
+"settings.status.group.polling.hint" = "How often to check Claude's status. Checks speed up automatically during an outage.";
+"settings.status.interval.label" = "Check every";
+"settings.status.interval.minutes" = "%d min";
+"settings.status.group.display" = "Display";
+"settings.status.badge" = "Show outage badge in menu bar during outage";
+"settings.status.reset.confirm" = "Reset Service Status settings?";
+
+/* Relative Time */
+"relative.now" = "now";
+
+/* Theming */
+"settings.tab.theming" = "Theming";
+"settings.theme.colors" = "Color Theme";
+"settings.theme.preset" = "Preset";
+"settings.theme.custom" = "Custom";
+"settings.theme.custom.colors" = "Custom Colors";
+"settings.theme.gauge.normal" = "Gauge Normal";
+"settings.theme.gauge.warning" = "Gauge Warning";
+"settings.theme.gauge.critical" = "Gauge Critical";
+"settings.theme.pacing.chill" = "Pacing Chill";
+"settings.theme.pacing.ontrack" = "Pacing On Track";
+"settings.theme.pacing.hot" = "Pacing Hot";
+"settings.theme.widget.bg" = "Widget Background";
+"settings.theme.widget.text" = "Widget Text";
+"settings.theme.thresholds" = "Usage Thresholds";
+"settings.theme.thresholds.hint" = "Used in both modes. Smart Color combines these with the pacing zone (max of the two), so a high utilization always escalates even when pacing is on track.";
+"settings.theme.warning" = "Warning";
+"settings.theme.critical" = "Critical";
+"settings.theme.menubar" = "Menu Bar";
+"settings.theme.monochrome" = "Monochrome menu bar";
+"settings.theme.preview" = "Preview";
+"settings.theme.preview.normal" = "Normal";
+"settings.theme.preview.warning" = "Warning";
+"settings.theme.preview.critical" = "Critical";
+"settings.theme.reset" = "Reset to Defaults";
+"settings.theme.reset.confirm" = "Reset all theming settings?";
+"settings.theme.reset.cancel" = "Cancel";
+"settings.theme.reset.action" = "Reset";
+
+/* Shared reset (per-section) */
+"settings.section.reset" = "Reset to Defaults";
+"settings.section.reset.cancel" = "Cancel";
+"settings.section.reset.action" = "Reset";
+"settings.display.reset.confirm" = "Reset all display settings?";
+"settings.popover.reset.confirm" = "Reset all popover settings?";
+"settings.watchers.reset.confirm" = "Reset all watcher settings?";
+"settings.notifications.reset.confirm" = "Reset all notification toggles?";
+"settings.performance.reset.confirm" = "Reset all performance settings?";
+"theme.default" = "Default";
+"theme.monochrome" = "Monochrome";
+"theme.neon" = "Neon";
+"theme.pastel" = "Pastel";
+
+/* Dashboard */
+"dashboard.tier" = "Tier";
+"dashboard.org" = "Organization";
+"dashboard.account.switch" = "Switch clausona account";
+"popover.account.switch.previous" = "Previous account";
+"popover.account.switch.next" = "Next account";
+"dashboard.pacing.reset.days" = "Resets in %dd %dh";
+"dashboard.pacing.reset.hours" = "Resets in %dh";
+"dashboard.hero.session.label" = "Session · 5h window";
+"dashboard.hero.resetsIn" = "Resets in";
+"pacing.zone.chill" = "Chill";
+"pacing.zone.ontrack" = "On track";
+"pacing.zone.warning" = "Watch out";
+"pacing.zone.hot" = "Hot";
+
+/* Durations */
+"duration.days.hours" = "%dd %dh";
+
+/* Onboarding */
+"onboarding.mode.simple" = "Simple";
+"onboarding.mode.detailed" = "Detailed";
+
+/* Onboarding - Connection (kept: referenced by OnboardingViewModel) */
+"onboarding.connection.failed.notoken" = "Couldn't read the token. Make sure Claude Code is installed and you're signed in.";
+
+/* Settings - Onboarding reset */
+"settings.onboarding.reset" = "Run setup again";
+
+/* Reset time display + menu-bar colors */
+"settings.reset.format" = "Reset display";
+"settings.reset.format.relative" = "Relative (1h39)";
+"settings.reset.format.absolute" = "Absolute (20:30)";
+"settings.reset.format.both" = "Both";
+"settings.reset.color" = "Reset countdown";
+"settings.session.periodcolor" = "Period label (5h / 7d)";
+"settings.theme.menubar" = "Menu bar text";
+"settings.theme.menubar.hint" = "Customize the color of the reset countdown and period labels in the menu bar. Leave on system defaults if you want MyAgentsLimit to match your menu bar styling.";
+"settings.theme.menubar.resetColor" = "Revert to system default";
+"settings.theme.smartreset" = "Smart color for reset countdown";
+"settings.theme.smartreset.hint" = "Colour the reset countdown based on urgency (gauge colors): green when you have headroom, orange / red when usage is high relative to time remaining. Overrides the manual color above while on.";
+
+/* Smart Color (global toggle in Themes) */
+"settings.smartcolor.title" = "Smart Color";
+"settings.smartcolor.hint" = "Color codes adapt to time-to-reset, not just absolute usage.";
+"settings.glow.title" = "Neon glow";
+"settings.glow.hint" = "Halo around gauges and metrics in the popover and monitoring view. Turn off for a cleaner, flatter look.";
+"settings.glow.mode.glow" = "Glow";
+"settings.glow.mode.flat" = "Flat";
+"settings.smartcolor.popover.title" = "How Smart Color works";
+"settings.smartcolor.popover.intro" = "Smart Color factors in the time you have left before the next reset. Same percentage gets a different color depending on how soon you'll be reset.";
+"settings.smartcolor.popover.example1.label" = "Low risk";
+"settings.smartcolor.popover.example1" = "Critical % but reset is imminent.\nLow real risk, stays green.";
+"settings.smartcolor.popover.example2.label" = "Hot zone";
+"settings.smartcolor.popover.example2" = "Moderate usage with hours ahead.\nAt this pace you'll likely overshoot, so it warns red.";
+"settings.smartcolor.popover.formula" = "risk = max(absolute, projection · c, pacing · c)";
+
+/* Smart Color popover - 3 risk signals breakdown (v2 algorithm) */
+"settings.smartcolor.popover.signals.title" = "The 3 risk signals";
+"settings.smartcolor.popover.signal.absolute.title" = "Absolute";
+"settings.smartcolor.popover.signal.absolute.desc" = "How close to the limit, regardless of pace. Below your warning threshold it's zero, above critical it's one, smooth ramp between - no cliff.";
+"settings.smartcolor.popover.signal.projection.title" = "Projection";
+"settings.smartcolor.popover.signal.projection.desc" = "At your current rate, will you overshoot before reset? Climbs with the projected overflow. Damped early in the window when the rate isn't trustworthy yet.";
+"settings.smartcolor.popover.signal.pacing.title" = "Pacing";
+"settings.smartcolor.popover.signal.pacing.desc" = "Burning faster than the linear pace? Stays at zero inside your configured margin, ramps up when you push past it. Same early-window damping.";
+"settings.smartcolor.popover.combine" = "Combined via max - the worst signal wins. No calm signal can mask another's alarm.";
+"settings.smartcolor.popover.profile" = "Your profile (Patient / Balanced / Vigilant) shifts when each transition happens. Pick the temperament that matches your appetite for risk.";
+
+/* Smart Color profile picker - 3 temperaments tune how readily the system alerts */
+"settings.smartColor.profile.label" = "Sensitivity";
+"settings.smartColor.profile.patient" = "Patient";
+"settings.smartColor.profile.balanced" = "Balanced";
+"settings.smartColor.profile.vigilant" = "Vigilant";
+"settings.smartColor.profile.patient.hint" = "Trusts bursts, alarms late.";
+"settings.smartColor.profile.balanced.hint" = "Default tuning.";
+"settings.smartColor.profile.vigilant.hint" = "Reads early signals as risk.";
+
+/* Update */
+"update.check" = "Check for updates";
+"update.uptodate" = "Up to date";
+"update.available.title" = "Update available";
+"update.available.subtitle" = "A new version of MyAgentsLimit is ready";
+"update.available.badge %@" = "v%@ available";
+"update.download" = "Download";
+"update.later" = "Later";
+"update.downloading" = "Downloading update...";
+"update.downloading.hint" = "This will only take a moment";
+"update.ready.title" = "Ready to install";
+"update.ready.subtitle" = "macOS will ask for your password to install the update.";
+"update.install" = "Install & relaunch";
+"update.install.hint" = "MyAgentsLimit will restart automatically";
+"update.installing" = "Installing...";
+"update.installing.hint" = "Enter your password when macOS asks";
+"update.version.current" = "Current";
+"update.version.new" = "New";
+"update.error.signatureInvalid" = "Signature verification failed. Aborting install.";
+"update.error.signatureMissing" = "Update is missing a signature. Aborting install.";
+"update.error.sizeMismatch" = "Update file size does not match the appcast. Aborting install.";
+"update.error.verifyReadFailed" = "Could not read update files for verification. Aborting install.";
+"update.notes.title" = "What's new";
+"update.notes.loading" = "Fetching release notes…";
+"update.notes.unavailable" = "Release notes unavailable";
+"update.notes.viewOnGitHub" = "View on GitHub";
+
+/* Brew Migration */
+"update.brew.detected" = "Installed via Homebrew";
+"update.brew.hint" = "Updates are now handled directly by MyAgentsLimit. Run this command to clean up the old brew install:";
+"update.brew.dismiss" = "Dismiss";
+
+/* Session Overlay */
+"settings.overlay.title" = "Session Overlay";
+"settings.overlay.toggle" = "Show session overlay";
+
+/* Agent Watchers */
+"settings.watchers.description" = "A floating overlay showing your active Claude Code sessions. Hover to expand, click to jump to a session.";
+"settings.watchers.trigger" = "Hover zone";
+"settings.watchers.trigger.minimal" = "Minimal";
+"settings.watchers.trigger.narrow" = "Narrow";
+"settings.watchers.trigger.medium" = "Medium";
+"settings.watchers.trigger.wide" = "Wide";
+"settings.watchers.trigger.hint" = "How close to the screen edge the cursor must get to open the overlay. Minimal keeps the rest of the screen fully clickable; once the overlay pops open the grabable area grows so the cursor can drift without snapping shut.";
+"settings.watchers.legend" = "Status legend";
+"settings.watchers.legend.hint" = "Color cues that show on each session tile.";
+"settings.watchers.legend.simple" = "Simple";
+"settings.watchers.legend.detailed" = "Detailed";
+"settings.watchers.behavior.hint" = "How the overlay reveals itself and where it lives on screen.";
+"settings.watchers.style.hint" = "Visual treatment for each session tile.";
+"settings.watchers.terminalSetup" = "Terminal setup";
+"settings.watchers.terminalSetup.hint" = "Helpers for tmux, WezTerm and Kitty in one place.";
+"settings.watchers.terminalSetup.sheet.hint" = "Drop the matching snippet into your terminal config so MyAgentsLimit can pick up sessions correctly.";
+"settings.watchers.animations" = "Animations";
+"settings.watchers.idle" = "Idle - waiting for input";
+"settings.watchers.thinking" = "Thinking - generating a response";
+"settings.watchers.executing" = "Executing - running a tool";
+"settings.watchers.waiting" = "Waiting - needs your input";
+"settings.watchers.subagent" = "Subagent - spawned an agent";
+"settings.watchers.compacting" = "Compacting - compressing context";
+"settings.watchers.detailed" = "Detailed status mode";
+"settings.watchers.simple.idle" = "Idle - waiting for input";
+"settings.watchers.simple.working" = "Working - Claude is busy";
+"settings.watchers.behavior" = "Behavior";
+"settings.watchers.dock" = "Dock effect";
+"settings.watchers.leftside" = "Left side";
+"settings.watchers.size" = "Card size";
+"settings.watchers.size.reset" = "Reset to default";
+"settings.watchers.tmux.title" = "tmux setup";
+"settings.watchers.tmux.hint" = "If you use tmux, add this line to your ~/.tmux.conf so MyAgentsLimit can switch to the right pane on click:";
+"settings.watchers.tmux.copy" = "Copy";
+"settings.watchers.kitty.title" = "Kitty setup";
+"settings.watchers.kitty.hint" = "If you use Kitty, add this line to your kitty.conf so MyAgentsLimit can switch to the right tab on click:";
+"settings.watchers.kitty.copy" = "Copy";
+"settings.watchers.wezterm.title" = "WezTerm setup";
+"settings.watchers.wezterm.hint" = "If you use WezTerm, add this line to your ~/.wezterm.lua so MyAgentsLimit can switch to the right pane on click:";
+"settings.watchers.wezterm.copy" = "Copy";
+"settings.watchers.style" = "Overlay style";
+"settings.watchers.style.frost" = "Frost";
+"settings.watchers.style.neon" = "Neon";
+"settings.watchers.display" = "Display mode";
+"settings.watchers.display.branchPriority" = "Branch priority";
+"settings.watchers.display.projectAndBranch" = "Project + Branch";
+"settings.watchers.scanrate" = "Scan rate";
+"settings.watchers.visibility" = "Visibility";
+"settings.watchers.display.branchPriority.hint" = "Shows the git branch as the title when on a non-default branch, otherwise the project name.";
+"settings.watchers.display.projectAndBranch.hint" = "Always shows the project name as the title, with the branch displayed next to the status.";
+
+/* Performance */
+"sidebar.performance" = "Performance";
+"settings.performance.description" = "If MyAgentsLimit uses too much CPU, disable resource-heavy features here.";
+"settings.performance.dashboard" = "Dashboard";
+"settings.performance.gradient" = "Animated gradient";
+"settings.performance.watchers" = "Agent Watchers";
+"settings.performance.animations" = "Watcher animations";
+"settings.performance.monitor" = "Session Monitor";
+"settings.performance.monitor.toggle" = "Session detection";
+"settings.performance.monitor.warning" = "Disabling this turns off the Agent Watchers overlay entirely.";
+
+/* Sidebar */
+"sidebar.dashboard" = "Dashboard";
+"sidebar.stats" = "Stats";
+"sidebar.monitoring" = "Overview";
+"sidebar.history" = "History";
+"sidebar.general" = "General";
+"history.placeholder.title" = "History coming soon";
+"history.placeholder.subtitle" = "Your Claude Code session history will live here -> per-model token breakdown, daily charts, and usage patterns across your local JSONL files.";
+
+/* History view */
+"history.sessions.label" = "sessions";
+"history.range.24h" = "24h";
+"history.range.7d" = "7d";
+"history.range.30d" = "30d";
+"history.range.90d" = "90d";
+"history.filter.all" = "All";
+"history.hero.label" = "ACTIVE TOKENS";
+"history.hero.deltaSuffix" = "vs %@";
+"history.hero.active" = "active";
+"history.hero.cached" = "cached";
+"history.hero.cacheHit" = "cache hit";
+"history.empty.dash" = "—";
+"history.empty.title" = "No sessions yet";
+"history.empty.subtitle" = "Run Claude Code to populate your history. Each session writes a JSONL file under ~/.claude/projects/ which MyAgentsLimit aggregates here.";
+"history.empty.filter.all" = "Nothing logged in the last %@";
+"history.empty.filter.model" = "No %@ usage in the last %@";
+"history.chip.cacheHit" = "Cache hit";
+"history.chip.cacheHit.sub" = "%@ from cache";
+"history.chip.heaviest" = "Heaviest";
+"history.chip.heaviest.sub" = "%@ tokens";
+"history.chip.topProject" = "Top project";
+"history.chip.topProject.sub" = "%@ tokens";
+"history.chip.topModel" = "Top model";
+"history.chip.topModel.sub" = "%d%% of total";
+"history.chip.avgPerSession" = "Avg / session";
+"history.chip.avgPerSession.sub" = "%d sessions";
+
+/* Chart hover tooltip */
+"history.tooltip.tokens" = "tokens";
+"history.tooltip.sessions" = "%lld session(s)";
+"sidebar.display" = "Menu bar";
+"sidebar.themes" = "Themes";
+"sidebar.pacing" = "Pacing";
+"sidebar.pacing.subtitle" = "Smart Color, sensitivity, and your workweek schedule.";
+"sidebar.popover" = "Popover";
+"sidebar.agentWatchers" = "Watchers";
+"sidebar.notifications" = "Notifications";
+"sidebar.notifications.subtitle" = "Pick which events should fire a notification. Toggles run independently.";
+"sidebar.settings" = "Settings";
+
+/* Popover customization */
+"popover.settings.title" = "Popover";
+"popover.settings.subtitle" = "Pick a layout and customize what appears when you click the menu-bar icon.";
+
+/* Section subtitles */
+"sidebar.display.subtitle" = "Choose which metrics appear in the menu bar and how they look.";
+"sidebar.themes.subtitle" = "Colours and visual style.";
+"sidebar.agentWatchers.subtitle" = "Floating overlay for your live Claude Code sessions.";
+"sidebar.performance.subtitle" = "Fine-tune CPU usage by disabling features you don't need.";
+"sidebar.settings.subtitle" = "Proxy, refresh interval, and other global preferences.";
+"popover.settings.preview" = "Preview";
+"popover.settings.reset" = "Reset to defaults";
+"popover.zone.general" = "General";
+"popover.zone.hero" = "Hero";
+"popover.zone.content" = "Content";
+"popover.option.showPlanBadge" = "Show plan badge (PRO / MAX / TEAM)";
+"popover.option.showRefreshButton" = "Show manual refresh button";
+"popover.option.showSonnet" = "Show Sonnet ring (Classic variant)";
+"popover.option.showDesign" = "Show Design ring (Classic variant)";
+"popover.option.showExtraCredits" = "Show Extra Credits ring";
+"settings.group.extra" = "Extra metrics in menu bar";
+
+"popoverVariant.classic" = "Classic";
+"popoverVariant.compact" = "Compact";
+"popoverVariant.focus" = "Focus";
+
+"popoverBlock.sessionRing" = "Session ring (5h)";
+"popoverBlock.weeklyRing" = "Weekly ring";
+"popoverBlock.sessionPaceBar" = "Session pacing";
+"popoverBlock.weeklyPaceBar" = "Weekly pacing";
+"popoverBlock.sessionChip" = "Session chip";
+"popoverBlock.weeklyChip" = "Weekly chip";
+"popoverBlock.sessionPaceTile" = "Session pacing tile";
+"popoverBlock.weeklyPaceTile" = "Weekly pacing tile";
+"popoverBlock.sessionPaceMini" = "Session pacing (mini)";
+"popoverBlock.weeklyPaceMini" = "Weekly pacing (mini)";
+"popoverBlock.watchers" = "Agent watchers";
+"popoverBlock.timestamp" = "Updated timestamp";
+"popoverBlock.openMyAgentsLimitButton" = "Open MyAgentsLimit button";
+"popoverBlock.quitButton" = "Quit button";
+
+"focusHero.sessionReset" = "Session reset countdown";
+"focusHero.weeklyReset" = "Weekly reset countdown";
+"focusHero.sessionValue" = "Session percentage";
+"focusHero.weeklyValue" = "Weekly percentage";
+
+"focus.hero.sessionReset" = "Until session reset";
+"focus.hero.weeklyReset" = "Until weekly reset";
+"focus.hero.sessionValue" = "Session usage";
+"focus.hero.weeklyValue" = "Weekly usage";
+"focus.sat.sessionReset" = "Reset";
+"focus.sat.weeklyReset" = "Weekly reset";
+"focus.sat.sessionValue" = "Session";
+"focus.sat.weeklyValue" = "Weekly";
+
+"compact.chip.sessionLeft" = "%@ left";
+"compact.chip.weeklyLeft" = "in %@";
+
+"menubar.updated.never" = "never";
+
+/* Menu bar style picker */
+"settings.menubar.style" = "Style";
+"menuBarStyle.classic" = "Classic";
+"menuBarStyle.mono" = "Mono";
+"menuBarStyle.badge" = "Badge";
+
+/* Pacing shape picker */
+"settings.pacing.shape" = "Pacing indicator shape";
+"pacingShape.circle" = "Circle";
+"pacingShape.diamond" = "Diamond";
+"pacingShape.square" = "Square";
+"pacingShape.triangle" = "Triangle";
+"pacingShape.star" = "Star";
+
+/* Menu bar icon right-click menu */
+"contextmenu.refresh" = "Refresh now";
+"contextmenu.open" = "Open MyAgentsLimit...";
+"contextmenu.variant" = "Popover layout";
+"contextmenu.watchers.enable" = "Enable Agent Watchers";
+"contextmenu.watchers.disable" = "Disable Agent Watchers";
+"contextmenu.settings" = "Settings";
+"contextmenu.updates" = "Check for updates...";
+
+"pacing.session.label.short" = "Session";
+"pacing.weekly.label.short" = "Weekly";
+
+/* MARK: - Onboarding (rework 2026-04) */
+
+"onboarding.hero.label" = "SETUP";
+"onboarding.hero.title" = "Hey, you're here";
+"onboarding.hero.subtitle" = "Couple of permissions and MyAgentsLimit is live";
+"onboarding.progress.label %lld %lld" = "%lld / %lld ready";
+"onboarding.finish" = "Finish";
+
+"onboarding.badge.required" = "REQUIRED";
+"onboarding.badge.optional" = "OPTIONAL";
+
+/* Card 1 - Claude Code */
+"onboarding.card.claudecode.title" = "Claude Code";
+"onboarding.card.claudecode.checking" = "checking...";
+"onboarding.card.claudecode.status.checking" = "auto-detecting";
+"onboarding.card.claudecode.status.detected" = "detected on your machine";
+"onboarding.card.claudecode.status.notfound" = "not found - install + retry";
+"onboarding.card.claudecode.notfound.step1" = "install via brew install claude";
+"onboarding.card.claudecode.notfound.step2" = "sign in once: run claude";
+"onboarding.card.claudecode.notfound.step3" = "come back, hit retry";
+"onboarding.card.claudecode.retry" = "Retry";
+
+/* Card 2 - Notifications */
+"onboarding.card.notifications.title" = "Notifications";
+"onboarding.card.notifications.status.off" = "off - flick to allow";
+"onboarding.card.notifications.status.on" = "on - heads-up enabled";
+"onboarding.card.notifications.status.denied" = "blocked at system level";
+"onboarding.card.notifications.authorized.scene" = "click to send a test";
+"onboarding.card.notifications.denied.scene" = "blocked - open Notifications settings to enable";
+"onboarding.card.notifications.test" = "Send test";
+"onboarding.card.notifications.opensettings" = "Open Settings";
+
+/* Card 3 - Watchers */
+"onboarding.card.watchers.title" = "Agent Watchers";
+"onboarding.card.watchers.status.on" = "on - live overlay";
+"onboarding.card.watchers.status.off" = "off - tiles paused";
+
+/* Card 4 - Connect */
+"onboarding.card.connect.title" = "Connect";
+"onboarding.card.connect.status.idle" = "tap to authorize";
+"onboarding.card.connect.status.connecting" = "talking to keychain...";
+"onboarding.card.connect.status.success" = "connected";
+"onboarding.card.connect.status.failed" = "access denied";
+"onboarding.card.connect.connecting" = "authorizing...";
+"onboarding.card.connect.success.scene" = "connected - finish unlocked";
+"onboarding.card.connect.failed.scene" = "access denied";
+"onboarding.card.connect.authorize" = "Authorize";
+"onboarding.card.connect.retry" = "Retry";
+"onboarding.card.connect.idle.scene" = "macOS will ask once.\nTap Always Allow when it does.";
+
+/* Vendor Status Banner */
+"status.banner.degraded" = "Claude is degraded";
+"status.banner.down" = "Claude is down";
+"status.banner.view" = "Status page";
+
+/* Vendor Status Dashboard Card */
+"dashboard.status.degraded" = "Claude is degraded";
+"dashboard.status.down" = "Claude is down";
+"dashboard.status.affected" = "Affected: %@";
+
+/* Fable (Claude Fable weekly limit) */
+"metric.fable" = "Fable";
+"widget.fable" = "Fable";
+"popover.option.showFable" = "Show Fable ring (Classic variant)";
+"settings.notifications.track.fable" = "Track Claude Fable weekly";
+"notif.title.fable.pace" = "Ahead of Fable pace";
+"notif.body.fable.pace" = "You're ahead of an even Fable burn rate, not near the cap. Fine if intentional.";
+"notif.title.fable.orange" = "Fable pool heavy";
+"notif.title.fable.red" = "Fable almost gone";
+"notif.title.fable.green" = "Fable reset";
+"notif.body.fable.orange" = "Resets %@";
+"notif.body.fable.orange.fallback" = "Past the Fable warning";
+"notif.body.fable.red" = "Ease off until %@";
+"notif.body.fable.red.fallback" = "Fable pool almost out";
+"notif.body.fable.green" = "Fable refilled at %@";
+"notif.body.fable.green.fallback" = "Fable refilled, you're back";
+"sidebar.accounts" = "Accounts";
+"sidebar.accounts.connect" = "Connect an account";
+"sidebar.account.notconnected" = "Not connected";
+"sidebar.footer.github" = "Star on GitHub";
+"connect.title" = "Connect an account";
+"connect.claude.title" = "Claude Code";
+"connect.claude.body" = "Run `claude` in Terminal and sign in. For multiple Claude accounts, register profiles with clausona.";
+"connect.codex.title" = "OpenAI Codex";
+"connect.codex.body" = "Run `codex login` in Terminal and finish the sign-in in the browser.";
+"connect.kimi.title" = "Kimi Code";
+"connect.kimi.body" = "Run `kimi login` in Terminal and approve the device code in the browser.";
+"connect.copy" = "Copy command";
+"connect.done" = "Done";
+"overview.title" = "Overview";
+"overview.refresh" = "Refresh now";
+"overview.summary" = "%d accounts";
+"overview.summary.updated" = "%d accounts · Updated %@";
+"overview.hint" = "Click an account - here or in the sidebar - to see its detailed limits.";
+"overview.back" = "Back to Overview";
+"overview.bar.session" = "SESSION · 5H";
+"overview.bar.weekly" = "WEEKLY";
+"overview.health.healthy" = "Healthy";
+"overview.health.attention" = "Attention";
+"overview.health.critical" = "Critical";
+"overview.health.nodata" = "No data";
+"overview.connect" = "Connect account";
+"detail.session.label" = "SESSION · 5H WINDOW";
+"detail.reset.in" = "Resets in %@";
+"detail.reset.unknown" = "Resets in —";
+"detail.pacing.label" = "WEEKLY PACING";
+"history.account.all" = "All accounts";
+"detail.ring.used" = "used";
+"auth.banner.title" = "Authorization needed.";
+"auth.banner.body" = "This account's session expired - sign in again to keep monitoring.";
+"auth.banner.action" = "Reauthorize";
+"switcher.search" = "Search account or provider...";
+"switcher.add" = "Add account";
+"switcher.manage" = "Manage";
+"reauth.title" = "Reconnect %@";
+"reauth.body" = "This account's session expired. Sign in again with the provider's own flow - it opens in Terminal and takes less than a minute.";
+"reauth.openTerminal" = "Open Terminal and sign in";
+"reauth.terminalError" = "Couldn't open Terminal automatically - copy the command above and run it yourself.";
+"sidebar.footer.menubar" = "Menu bar widget";
+"switcher.empty" = "No accounts match your search.";
+"settings.page.subtitle" = "Global app preferences";
