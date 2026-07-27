@@ -29,7 +29,7 @@ jobs:
       - name: Generate project + restore widget NSExtension
         run: |
           xcodegen generate
-          plutil -insert NSExtension -json '{"NSExtensionPointIdentifier":"com.apple.widgetkit-extension"}' Widget/Info.plist
+          plutil -insert NSExtension -json '{"NSExtensionPointIdentifier":"com.apple.widgetkit-extension"}' Widget/Info.plist 2>/dev/null || true
 
       - name: Import Developer ID certificate
         env:
