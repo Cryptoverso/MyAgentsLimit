@@ -16,8 +16,8 @@ settings:
     # Application + hardened runtime before notarization.
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: VJP92994B9
-    MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.0.1"
+    CURRENT_PROJECT_VERSION: "2"
     ARCHS: "arm64 x86_64"
 
 targets:

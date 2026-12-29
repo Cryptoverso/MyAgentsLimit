@@ -176,6 +176,10 @@ The full local Build + Nuke + Install flow (widget cache wipe) is in
 
 ## Gotchas and known traps
 
+- **Never load a session log whole.** Agent logs grow past 1 GB;
+  `String(contentsOf:)` on them took the app to 6.6 GB and froze the Mac
+  (1.0.0). Read them through `JSONLLineReader`, resuming from the last offset
+  on anything that runs per tick. `MemoryGuard` quits the app above 500 MB.
 - **The App Group is not active.** The shared state path is always the
   home-relative `~/Library/Application Support/com.myagentslimit.shared/`:
   the desandboxed app writes it, the sandboxed widget reads it via a
