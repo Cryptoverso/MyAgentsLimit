@@ -14,12 +14,34 @@ import Foundation
 /// - Kimi: `~/.kimi-code/sessions/*/agents/*/wire.jsonl` - `usage.record`
 ///   lines with per-turn `usage` + epoch-ms `time` + `model`.
 ///
-/// Performance rule (same as SessionHistoryService): only files modified
-/// today are streamed, and lines are cheaply pre-filtered with `contains`
-/// before any JSON parsing.
+/// Performance rule: this runs on every sync tick and the logs of a busy day
+/// add up to several GB, so only files modified today are looked at, they are
+/// streamed (`JSONLLineReader`), and each call reads just the bytes appended
+/// since the previous one.
 final class TokenStatsService: TokenStatsServiceProtocol, @unchecked Sendable {
+    /// Today's running totals of one log file and where to resume reading it.
+    private struct FileProgress {
+        var fileNumber: UInt64
+        var offset: UInt64 = 0
+        var dayStart: Date
+        var lastRead = Date.distantPast
+        var tally = Tally()
+    }
+
+    private struct Tally {
+        var input = 0
+        var output = 0
+        var model: String?
+        var sawToday = false
+        /// Codex only: cumulative totals of the last event before today.
+        var baseInput = 0
+        var baseOutput = 0
+    }
+
     private let homeDirectory: String
     private let calendar: Calendar
+    private let lock = NSLock()
+    private var progress: [String: FileProgress] = [:]   // guarded by `lock`
 
     init(homeDirectory: String? = nil, calendar: Calendar = .current) {
         if let homeDirectory {
@@ -38,135 +60,153 @@ final class TokenStatsService: TokenStatsServiceProtocol, @unchecked Sendable {
 
     func claudeStats(configDir: String) -> AccountTokenStats? {
         let projectsDir = (configDir as NSString).appendingPathComponent("projects")
-        let files = jsonlFiles(under: projectsDir, modifiedSince: startOfToday)
-        guard !files.isEmpty else { return nil }
+        let dayStart = startOfToday
+        let files = jsonlFiles(under: projectsDir, modifiedSince: dayStart)
 
-        var input = 0
-        var output = 0
-        var model: String?
-        var sawToday = false
-
-        for url in files {
-            guard let content = try? String(contentsOf: url, encoding: .utf8) else { continue }
-            content.enumerateLines { line, _ in
-                guard line.contains("input_tokens"),
-                      let data = line.data(using: .utf8),
-                      let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                      let tsString = obj["timestamp"] as? String,
-                      let date = Self.isoDate(tsString),
-                      date >= self.startOfToday,
-                      let message = obj["message"] as? [String: Any],
-                      let usage = message["usage"] as? [String: Any]
-                else { return }
-                sawToday = true
-                input += (usage["input_tokens"] as? Int) ?? 0
-                input += (usage["cache_read_input_tokens"] as? Int) ?? 0
-                input += (usage["cache_creation_input_tokens"] as? Int) ?? 0
-                output += (usage["output_tokens"] as? Int) ?? 0
-                if let m = message["model"] as? String, !m.isEmpty { model = m }
-            }
+        return stats(of: files, markers: ["input_tokens"], dayStart: dayStart) { obj, tally in
+            guard let tsString = obj["timestamp"] as? String,
+                  let date = Self.isoDate(tsString),
+                  date >= dayStart,
+                  let message = obj["message"] as? [String: Any],
+                  let usage = message["usage"] as? [String: Any]
+            else { return }
+            tally.sawToday = true
+            tally.input += (usage["input_tokens"] as? Int) ?? 0
+            tally.input += (usage["cache_read_input_tokens"] as? Int) ?? 0
+            tally.input += (usage["cache_creation_input_tokens"] as? Int) ?? 0
+            tally.output += (usage["output_tokens"] as? Int) ?? 0
+            if let m = message["model"] as? String, !m.isEmpty { tally.model = m }
         }
-        guard sawToday else { return nil }
-        return AccountTokenStats(model: model, inputTokens: input, outputTokens: output, dayStart: startOfToday)
     }
 
     // MARK: - Codex
 
     func codexStats() -> AccountTokenStats? {
         let sessionsDir = (homeDirectory as NSString).appendingPathComponent(".codex/sessions")
-        let files = jsonlFiles(under: sessionsDir, modifiedSince: startOfToday)
-        guard !files.isEmpty else { return nil }
+        let dayStart = startOfToday
+        let files = jsonlFiles(under: sessionsDir, modifiedSince: dayStart)
 
-        var input = 0
-        var output = 0
-        var model: String?
-        var sawToday = false
-
-        for url in files {
-            guard let content = try? String(contentsOf: url, encoding: .utf8) else { continue }
-            // Cumulative totals: last event before today vs. last event today.
-            var beforeInput = 0, beforeOutput = 0
-            var todayInput = 0, todayOutput = 0
-            var hasBefore = false, hasToday = false
-
-            content.enumerateLines { line, _ in
-                if line.contains("\"turn_context\""),
-                   let data = line.data(using: .utf8),
-                   let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                   let payload = obj["payload"] as? [String: Any],
-                   let m = payload["model"] as? String, !m.isEmpty {
-                    model = m
-                    return
-                }
-                guard line.contains("token_count"),
-                      let data = line.data(using: .utf8),
-                      let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                      let tsString = obj["timestamp"] as? String,
-                      let date = Self.isoDate(tsString),
-                      let payload = obj["payload"] as? [String: Any],
-                      let info = payload["info"] as? [String: Any],
-                      let totals = info["total_token_usage"] as? [String: Any]
-                else { return }
-                let i = (totals["input_tokens"] as? Int) ?? 0
-                let o = (totals["output_tokens"] as? Int) ?? 0
-                if date >= self.startOfToday {
-                    todayInput = i; todayOutput = o; hasToday = true
-                } else {
-                    beforeInput = i; beforeOutput = o; hasBefore = true
-                }
+        // `tally.input/output` hold the latest cumulative totals here; the
+        // share accumulated before midnight (`base*`) is subtracted at the end.
+        return stats(of: files, markers: ["\"turn_context\"", "token_count"], dayStart: dayStart) { obj, tally in
+            guard let payload = obj["payload"] as? [String: Any] else { return }
+            if obj["type"] as? String == "turn_context" {
+                if let m = payload["model"] as? String, !m.isEmpty { tally.model = m }
+                return
             }
-
-            guard hasToday else { continue }
-            sawToday = true
-            // Sessions that started today count in full; older sessions only
-            // contribute the delta accumulated since midnight.
-            input += todayInput - (hasBefore ? beforeInput : 0)
-            output += todayOutput - (hasBefore ? beforeOutput : 0)
+            guard let tsString = obj["timestamp"] as? String,
+                  let date = Self.isoDate(tsString),
+                  let info = payload["info"] as? [String: Any],
+                  let totals = info["total_token_usage"] as? [String: Any]
+            else { return }
+            let input = (totals["input_tokens"] as? Int) ?? 0
+            let output = (totals["output_tokens"] as? Int) ?? 0
+            if date >= dayStart {
+                tally.input = input
+                tally.output = output
+                tally.sawToday = true
+            } else {
+                tally.baseInput = input
+                tally.baseOutput = output
+            }
         }
-        guard sawToday else { return nil }
-        return AccountTokenStats(model: model, inputTokens: input, outputTokens: output, dayStart: startOfToday)
     }
 
     // MARK: - Kimi
 
     func kimiStats() -> AccountTokenStats? {
         let sessionsDir = (homeDirectory as NSString).appendingPathComponent(".kimi-code/sessions")
-        let files = jsonlFiles(under: sessionsDir, modifiedSince: startOfToday)
+        let dayStart = startOfToday
+        let files = jsonlFiles(under: sessionsDir, modifiedSince: dayStart)
             .filter { $0.lastPathComponent == "wire.jsonl" }
-        guard !files.isEmpty else { return nil }
+        let startMs = dayStart.timeIntervalSince1970 * 1000
+
+        return stats(of: files, markers: ["usage.record"], dayStart: dayStart) { obj, tally in
+            guard let time = obj["time"] as? Double, time >= startMs,
+                  let usage = obj["usage"] as? [String: Any]
+            else { return }
+            tally.sawToday = true
+            tally.input += (usage["inputOther"] as? Int) ?? 0
+            tally.input += (usage["inputCacheRead"] as? Int) ?? 0
+            tally.input += (usage["inputCacheCreation"] as? Int) ?? 0
+            tally.output += (usage["output"] as? Int) ?? 0
+            if let m = obj["model"] as? String, !m.isEmpty { tally.model = m }
+        }
+    }
+
+    // MARK: - Incremental reading
+
+    /// Brings every file's tally up to date and adds them up.
+    private func stats(
+        of files: [URL],
+        markers: [String],
+        dayStart: Date,
+        accumulate: ([String: Any], inout Tally) -> Void
+    ) -> AccountTokenStats? {
+        lock.lock()
+        defer { lock.unlock() }
 
         var input = 0
         var output = 0
         var model: String?
         var sawToday = false
-        let startMs = startOfToday.timeIntervalSince1970 * 1000
 
         for url in files {
-            guard let content = try? String(contentsOf: url, encoding: .utf8) else { continue }
-            content.enumerateLines { line, _ in
-                guard line.contains("usage.record"),
-                      let data = line.data(using: .utf8),
-                      let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                      let time = obj["time"] as? Double, time >= startMs,
-                      let usage = obj["usage"] as? [String: Any]
-                else { return }
-                sawToday = true
-                input += (usage["inputOther"] as? Int) ?? 0
-                input += (usage["inputCacheRead"] as? Int) ?? 0
-                input += (usage["inputCacheCreation"] as? Int) ?? 0
-                output += (usage["output"] as? Int) ?? 0
-                if let m = obj["model"] as? String, !m.isEmpty { model = m }
+            guard var file = resumePoint(for: url, dayStart: dayStart) else { continue }
+            let end = JSONLLineReader.read(url, from: file.offset, matching: markers) { line in
+                guard let obj = try? JSONSerialization.jsonObject(with: line) as? [String: Any] else { return }
+                accumulate(obj, &file.tally)
             }
+            // A failed read leaves the stored progress alone, so the next call
+            // retries from the same point without counting lines twice.
+            guard let end else { continue }
+            file.offset = end
+            file.lastRead = Date()
+            progress[url.path] = file
+
+            guard file.tally.sawToday else { continue }
+            if let m = file.tally.model { model = m }
+            sawToday = true
+            input += file.tally.input - file.tally.baseInput
+            output += file.tally.output - file.tally.baseOutput
         }
         guard sawToday else { return nil }
-        return AccountTokenStats(model: model, inputTokens: input, outputTokens: output, dayStart: startOfToday)
+        return AccountTokenStats(model: model, inputTokens: input, outputTokens: output, dayStart: dayStart)
+    }
+
+    /// Stored progress when the file only grew since the last read; a fresh
+    /// start when it was replaced, truncated or never seen.
+    private func resumePoint(for url: URL, dayStart: Date) -> FileProgress? {
+        guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
+              let size = attrs[.size] as? UInt64,
+              let fileNumber = attrs[.systemFileNumber] as? UInt64
+        else { return nil }
+
+        let fresh = FileProgress(fileNumber: fileNumber, dayStart: dayStart)
+        guard var known = progress[url.path],
+              known.fileNumber == fileNumber,
+              known.offset <= size
+        else { return fresh }
+        if known.dayStart == dayStart { return known }
+
+        // Day changed. Everything read so far predates the new day, so the
+        // offset still holds; only the totals start over.
+        guard known.lastRead < dayStart else { return fresh }
+        known.dayStart = dayStart
+        if known.tally.sawToday {
+            // Codex counters are cumulative: yesterday's last is today's base.
+            known.tally.baseInput = known.tally.input
+            known.tally.baseOutput = known.tally.output
+        }
+        known.tally.sawToday = false
+        return known
     }
 
     // MARK: - Helpers
 
     /// All `.jsonl` files under `dir` (recursive) modified since `date`.
-    /// Directories here are small (per-CLI session logs), so a full walk with
-    /// an mtime check is cheap.
+    /// There are hundreds of files at most, so a full walk with an mtime check
+    /// is cheap.
     private func jsonlFiles(under dir: String, modifiedSince date: Date) -> [URL] {
         let root = URL(fileURLWithPath: dir)
         guard let enumerator = FileManager.default.enumerator(
@@ -189,11 +229,18 @@ final class TokenStatsService: TokenStatsServiceProtocol, @unchecked Sendable {
 
     /// ISO-8601 with or without fractional seconds ("2026-07-26T19:03:44.363Z").
     private static func isoDate(_ string: String) -> Date? {
-        let withFractional = ISO8601DateFormatter()
-        withFractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = withFractional.date(from: string) { return date }
-        let plain = ISO8601DateFormatter()
-        plain.formatOptions = [.withInternetDateTime]
-        return plain.date(from: string)
+        isoFractional.date(from: string) ?? isoPlain.date(from: string)
     }
+
+    private static let isoFractional: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+
+    private static let isoPlain: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        return f
+    }()
 }

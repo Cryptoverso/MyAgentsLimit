@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var sessionStore: SessionStore!
     var vendorStatusStore: VendorStatusStore!
 
+    private let memoryGuard = MemoryGuard()
     private var statusBarController: StatusBarController?
     private var overlayWindowController: OverlayWindowController?
     private var monitorCancellable: AnyCancellable?
@@ -31,6 +32,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        memoryGuard.start()
+
         // Clean up the v4.x LaunchAgent helper on first launch after upgrade.
         // Idempotent + gated by a UserDefaults flag, so this is effectively a
         // no-op for fresh installs and for subsequent launches of upgraded users.

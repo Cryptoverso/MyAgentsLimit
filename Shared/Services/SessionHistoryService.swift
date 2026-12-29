@@ -18,8 +18,8 @@ import Foundation
 /// - per-file persisted cache keyed by path + mtime -> repeated opens after
 ///   the first cold scan re-use the previous result and only re-parse the
 ///   handful of files that changed since
-/// - line streaming via `enumerateLines` + cheap `contains` pre-filters ->
-///   JSON parse only the lines that actually carry token usage
+/// - chunked streaming via `JSONLLineReader` -> memory stays flat on 1 GB+
+///   logs, and only the lines that carry token usage are JSON-parsed
 /// - TaskGroup with concurrency cap -> uses cores without saturating
 /// - cooperative cancellation via `Task.checkCancellation()`
 final class SessionHistoryService: SessionHistoryServiceProtocol {
@@ -53,9 +53,9 @@ final class SessionHistoryService: SessionHistoryServiceProtocol {
         }
     }
 
-    /// 4 files in parallel keeps the work tight without saturating the IO
-    /// queue or starving the rest of the app of cores.
-    private static let concurrencyCap = 4
+    /// 2 files in parallel: this is a background menu bar app, it must not
+    /// compete with the user's work for cores or disk.
+    private static let concurrencyCap = 2
 
     /// The three local log formats the aggregator understands.
     private enum Source {
@@ -222,27 +222,42 @@ final class SessionHistoryService: SessionHistoryServiceProtocol {
         }
 
         // Cache miss: stream the file line by line with the source's parser.
+        let entry: HistoryFileCacheEntry?
         switch source {
-        case .claude: return parseClaude(url: url, mtime: mtime)
-        case .codex:  return parseCodex(url: url, mtime: mtime)
-        case .kimi:   return parseKimi(url: url, mtime: mtime)
+        case .claude: entry = parseClaude(url: url, mtime: mtime)
+        case .codex:  entry = parseCodex(url: url, mtime: mtime)
+        case .kimi:   entry = parseKimi(url: url, mtime: mtime)
         }
+        // A cancelled scan stops mid-file: throw instead of caching it.
+        try Task.checkCancellation()
+        return entry
+    }
+
+    /// Feeds each matching line to `body` as a JSON object. Returns false when
+    /// the file can't be read.
+    private static func forEachObject(
+        in url: URL,
+        matching markers: [String],
+        _ body: ([String: Any]) -> Void
+    ) -> Bool {
+        let end = JSONLLineReader.read(
+            url,
+            matching: markers,
+            shouldStop: { Task.isCancelled }
+        ) { line in
+            guard let obj = try? JSONSerialization.jsonObject(with: line) as? [String: Any] else { return }
+            body(obj)
+        }
+        return end != nil
     }
 
     private static func parseClaude(url: URL, mtime: Date) -> HistoryFileCacheEntry? {
-        guard let content = try? String(contentsOf: url, encoding: .utf8) else { return nil }
-
         var bucketsByHour: [Date: HistoryBucket] = [:]
         var sessionIds: Set<String> = []
 
-        content.enumerateLines { line, _ in
-            // Cheap pre-filter: lines without token usage are ignored. Skips
-            // user prompts, tool_use blocks, system messages, etc.
-            guard line.contains("input_tokens") else { return }
-            guard let data = line.data(using: .utf8),
-                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-            else { return }
-
+        // Lines without token usage (user prompts, tool_use blocks, system
+        // messages) are filtered out before any JSON parsing.
+        let readable = forEachObject(in: url, matching: ["input_tokens"]) { obj in
             // Timestamp -> bucket date (start of hour).
             guard let tsString = obj["timestamp"] as? String,
                   let date = isoDate(tsString) else { return }
@@ -295,6 +310,7 @@ final class SessionHistoryService: SessionHistoryServiceProtocol {
             bucket.cacheCreateTokens += cacheCreate
             bucketsByHour[bucketDate] = bucket
         }
+        guard readable else { return nil }
 
         // Each file is a single session. The session-count contribution is 1
         // per *distinct* session id we observed. In practice that's always 1
@@ -321,30 +337,21 @@ final class SessionHistoryService: SessionHistoryServiceProtocol {
     /// event counts in full). Each delta lands in the later event's hour
     /// bucket. Model/project come from the last `turn_context` seen.
     private static func parseCodex(url: URL, mtime: Date) -> HistoryFileCacheEntry? {
-        guard let content = try? String(contentsOf: url, encoding: .utf8) else { return nil }
-
         var bucketsByHour: [Date: HistoryBucket] = [:]
         var model = ""
         var project = ""
         var previousInput: Int?
         var previousOutput: Int?
 
-        content.enumerateLines { line, _ in
-            if line.contains("\"turn_context\"") {
-                guard let data = line.data(using: .utf8),
-                      let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                      let payload = obj["payload"] as? [String: Any]
-                else { return }
+        let readable = forEachObject(in: url, matching: ["\"turn_context\"", "token_count"]) { obj in
+            guard let payload = obj["payload"] as? [String: Any] else { return }
+            if obj["type"] as? String == "turn_context" {
                 if let m = payload["model"] as? String, !m.isEmpty { model = m }
                 if let cwd = payload["cwd"] as? String, !cwd.isEmpty { project = cwd }
                 return
             }
-            guard line.contains("token_count"),
-                  let data = line.data(using: .utf8),
-                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let tsString = obj["timestamp"] as? String,
+            guard let tsString = obj["timestamp"] as? String,
                   let date = isoDate(tsString),
-                  let payload = obj["payload"] as? [String: Any],
                   payload["type"] as? String == "token_count",
                   let info = payload["info"] as? [String: Any],
                   let totals = info["total_token_usage"] as? [String: Any]
@@ -383,6 +390,7 @@ final class SessionHistoryService: SessionHistoryServiceProtocol {
             bucket.outputTokens += deltaOutput
             bucketsByHour[bucketDate] = bucket
         }
+        guard readable else { return nil }
 
         // One rollout file == one session, attributed to its earliest bucket
         // so the daily merger can sum without double-counting.
@@ -403,8 +411,6 @@ final class SessionHistoryService: SessionHistoryServiceProtocol {
     /// Claude's bucket semantics (cache counters feed the hit rate, not the
     /// active tokens).
     private static func parseKimi(url: URL, mtime: Date) -> HistoryFileCacheEntry? {
-        guard let content = try? String(contentsOf: url, encoding: .utf8) else { return nil }
-
         let project = kimiWorkspace(from: url)
         // sessions/<wd>/session_<id>/agents/<agent>/wire.jsonl
         let sessionId = url.deletingLastPathComponent()
@@ -414,11 +420,8 @@ final class SessionHistoryService: SessionHistoryServiceProtocol {
 
         var bucketsByHour: [Date: HistoryBucket] = [:]
 
-        content.enumerateLines { line, _ in
-            guard line.contains("usage.record"),
-                  let data = line.data(using: .utf8),
-                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let time = obj["time"] as? Double,
+        let readable = forEachObject(in: url, matching: ["usage.record"]) { obj in
+            guard let time = obj["time"] as? Double,
                   let usage = obj["usage"] as? [String: Any]
             else { return }
 
@@ -449,6 +452,7 @@ final class SessionHistoryService: SessionHistoryServiceProtocol {
             bucket.cacheCreateTokens += cacheCreate
             bucketsByHour[bucketDate] = bucket
         }
+        guard readable else { return nil }
 
         // One wire log lives inside a single session dir -> 1 session,
         // attributed to the earliest bucket like the other sources.
